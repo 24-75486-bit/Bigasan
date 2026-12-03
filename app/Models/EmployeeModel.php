@@ -1,0 +1,15 @@
+<?php
+
+namespace App\Models;
+
+use CodeIgniter\Model;
+
+class EmployeeModel extends Model
+{
+    protected $table = 'employees';
+    protected $primaryKey = 'id';
+    protected $returnType = 'array';
+    protected $allowedFields = ['user_id', 'employee_code', 'full_name', 'email', 'contact_number', 'address', 'photo_path', 'birthday', 'position', 'basic_salary', 'hourly_rate', 'allowance', 'hire_date', 'status'];
+    protected $useTimestamps = true;
+    protected $dateFormat = 'datetime';
+}
