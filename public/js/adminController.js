@@ -24,8 +24,9 @@ async function loadAdminModule(name, updateRoute = true) {
     const response = await fetch(`${window.adminViewsUrl}/${moduleName}`);
     if (!response.ok) throw new Error('Unable to load this section.');
     target.innerHTML = await response.text();
+    if (moduleName === 'dashboard' && typeof renderAdminDashboardCharts === 'function') renderAdminDashboardCharts(target);
   } catch (error) {
-    target.innerHTML = '<section class="panel"><p>Hindi ma-load ang section. Tiyaking tumatakbo ang backend.</p></section>';
+    target.innerHTML = '<section class="panel"><p>We could not load this section. Please refresh the page and try again.</p></section>';
   } finally {
     target.removeAttribute('aria-busy');
   }

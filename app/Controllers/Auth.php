@@ -157,7 +157,7 @@ class Auth extends BaseController
 
         $mailerConfig = $this->passwordResetMailerConfig();
         if ($mailerConfig === null) {
-            return $this->response->setStatusCode(503)->setJSON(['message' => 'Password reset email is not configured. Check the SMTP settings in .env.']);
+            return $this->response->setStatusCode(503)->setJSON(['message' => 'Password reset emails are unavailable. Please try again later or contact the system administrator.']);
         }
 
         $now = new DateTimeImmutable('now', new DateTimeZone('Asia/Manila'));
@@ -193,7 +193,7 @@ class Auth extends BaseController
             if (! $mailer->send()) {
                 $tokens->delete((int) $user['id']);
                 log_message('error', 'Password reset email could not be sent for user {id}; SMTP details withheld.', ['id' => $user['id']]);
-                return $this->response->setStatusCode(503)->setJSON(['message' => 'Could not send the reset code. Check your SMTP settings and try again.']);
+                return $this->response->setStatusCode(503)->setJSON(['message' => 'We could not send a reset code. Please try again later or contact the system administrator.']);
             }
         } catch (\Throwable $error) {
             $tokens->delete((int) $user['id']);

@@ -15,9 +15,9 @@ class IntegrainDemoSeeder extends Seeder
 
         $now = date('Y-m-d H:i:s');
         $employeesTable->insertBatch([
-            ['employee_code' => 'EMP-001', 'full_name' => 'Maria Reyes', 'email' => 'maria@example.com', 'contact_number' => '09123456781', 'position' => 'Store Staff', 'basic_salary' => 12000, 'allowance' => 2000, 'hire_date' => '2024-01-15', 'status' => 'active', 'created_at' => $now, 'updated_at' => $now],
-            ['employee_code' => 'EMP-002', 'full_name' => 'Juan Santos', 'email' => 'juan@example.com', 'contact_number' => '09123456782', 'position' => 'Cashier', 'basic_salary' => 13500, 'allowance' => 1500, 'hire_date' => '2024-04-01', 'status' => 'active', 'created_at' => $now, 'updated_at' => $now],
-            ['employee_code' => 'EMP-003', 'full_name' => 'Ana Cruz', 'email' => 'ana@example.com', 'contact_number' => '09123456783', 'position' => 'Delivery Staff', 'basic_salary' => 12500, 'allowance' => 1000, 'hire_date' => '2025-02-10', 'status' => 'active', 'created_at' => $now, 'updated_at' => $now],
+            ['employee_code' => 'EMP-001', 'full_name' => 'Maria Reyes', 'email' => 'maria@example.com', 'contact_number' => '09123456781', 'position' => 'Store Staff', 'basic_salary' => 12000, 'hourly_rate' => 60, 'allowance' => 2000, 'hire_date' => '2024-01-15', 'status' => 'active', 'created_at' => $now, 'updated_at' => $now],
+            ['employee_code' => 'EMP-002', 'full_name' => 'Juan Santos', 'email' => 'juan@example.com', 'contact_number' => '09123456782', 'position' => 'Cashier', 'basic_salary' => 13500, 'hourly_rate' => 60, 'allowance' => 1500, 'hire_date' => '2024-04-01', 'status' => 'active', 'created_at' => $now, 'updated_at' => $now],
+            ['employee_code' => 'EMP-003', 'full_name' => 'Ana Cruz', 'email' => 'ana@example.com', 'contact_number' => '09123456783', 'position' => 'Delivery Staff', 'basic_salary' => 12500, 'hourly_rate' => 80, 'allowance' => 1000, 'hire_date' => '2025-02-10', 'status' => 'active', 'created_at' => $now, 'updated_at' => $now],
         ]);
 
         $employees = $this->db->table('employees')->select('id, employee_code')->whereIn('employee_code', ['EMP-001', 'EMP-002', 'EMP-003'])->get()->getResultArray();

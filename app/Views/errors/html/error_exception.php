@@ -3,6 +3,33 @@ use CodeIgniter\HTTP\Header;
 use CodeIgniter\CodeIgniter;
 
 $errorId = uniqid('error', true);
+
+if (! is_cli()) : ?>
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="robots" content="noindex">
+    <title>We could not load this page</title>
+    <style>
+        :root { color-scheme: light; font-family: Arial, sans-serif; background: #f3f7f0; color: #263b2e; }
+        body { display: grid; min-height: 100vh; margin: 0; place-items: center; }
+        main { width: min(520px, calc(100% - 40px)); padding: 34px; border: 1px solid #dce8da; border-radius: 16px; background: #fff; box-shadow: 0 18px 50px #183b2414; }
+        h1 { margin: 0 0 12px; color: #18583a; font-size: 24px; }
+        p { color: #5f7064; line-height: 1.6; }
+        a { display: inline-block; margin-top: 8px; padding: 11px 16px; border-radius: 8px; background: #138455; color: #fff; font-weight: 700; text-decoration: none; }
+    </style>
+</head>
+<body>
+    <main>
+        <h1>We could not load this page.</h1>
+        <p>Something went wrong while opening this page. Please refresh and try again. If the problem continues, contact the system administrator.</p>
+        <a href="<?= esc(site_url('/'), 'attr') ?>">Return to the home page</a>
+    </main>
+</body>
+</html>
+<?php return; endif; ?>
 ?>
 <!doctype html>
 <html>

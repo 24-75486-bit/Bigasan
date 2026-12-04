@@ -6,6 +6,7 @@
   const message = document.getElementById('employee-clock-message');
   const row = button.closest('[data-employee-row]');
   button.disabled = true;
+  button.dataset.saving = 'true';
   if (message) message.textContent = 'Saving attendance record…';
   try {
     const response = await fetch(`${window.employeeAttendanceUrl}/${employeeId}/attendance`, {
@@ -13,17 +14,20 @@
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ action })
     });
-    const result = await response.json();
+    const result = await readUserResponse(response, 'We could not save this attendance record. Please try again.');
     if (!response.ok) throw new Error(result.message || 'Could not save attendance.');
-    if (message) message.textContent = result.message;
+    if (message) message.textContent = userFacingError(result.message, 'The attendance record was saved.');
     if (row) {
       const cell = row.querySelector(action === 'time_in' ? '[data-time-in]' : '[data-time-out]');
       if (cell) cell.textContent = result.time;
     }
     if (typeof loadAdminModule === 'function') loadAdminModule('employees');
   } catch (error) {
-    if (message) message.textContent = error.message;
+    if (message) message.textContent = userFacingError(error, 'We could not save this attendance record. Please try again.');
+    delete button.dataset.saving;
     button.disabled = false;
+  } finally {
+    delete button.dataset.saving;
   }
 });
 
@@ -36,12 +40,14 @@ function updateClockButtonWindows() {
     const row = button.closest('[data-employee-row]');
     const timeIn = row?.querySelector('[data-time-in]')?.textContent.trim();
     const timeOut = row?.querySelector('[data-time-out]')?.textContent.trim();
-    if (button.dataset.action === 'time_in' && (timeIn === '—' || !timeIn)) {
-      button.disabled = clock < '07:00' || clock >= '19:00';
+    if (button.dataset.saving === 'true') return;
+    if (button.dataset.action === 'time_in') {
+      button.disabled = Boolean(timeIn && timeIn !== '—') || clock < '07:00' || clock >= '19:00';
     }
-    if (button.dataset.action === 'time_out' && timeIn && timeIn !== '—' && (!timeOut || timeOut === '—')) {
-      button.disabled = clock < '19:00';
+    if (button.dataset.action === 'time_out') {
+      button.disabled = !timeIn || timeIn === '—' || Boolean(timeOut && timeOut !== '—') || clock >= '19:00';
     }
   });
 }
-setInterval(updateClockButtonWindows, 30000);
+updateClockButtonWindows();
+setInterval(updateClockButtonWindows, 1000);

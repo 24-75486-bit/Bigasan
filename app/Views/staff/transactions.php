@@ -1,3 +1,5 @@
+<?= view('staff/transactions_history', get_defined_vars()) ?>
+<?php return; ?>
 <div class="stats-grid">
   <article class="stat-card"><div><small>Payments this month</small><strong>&#8369;24,000</strong><em>2 salary payments</em></div></article>
   <article class="stat-card"><div><small>Other earnings</small><strong>&#8369;1,000</strong><em>Bonus and allowance</em></div></article>

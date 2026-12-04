@@ -323,6 +323,24 @@
         <div class="product-grid" id="all-products"></div>
       </div>
     </section>
+    <dialog class="product-detail-dialog" id="product-detail-dialog" aria-labelledby="product-detail-title">
+      <div class="product-detail-shell">
+        <div class="product-detail-header">
+          <div><span class="product-detail-eyebrow">RICE PRODUCT DETAILS</span><h2 id="product-detail-title"></h2></div>
+          <button type="button" class="product-detail-close" data-close-product-details aria-label="Close product details">&#215;</button>
+        </div>
+        <div class="product-detail-content">
+          <img id="product-detail-image" src="" alt="">
+          <div class="product-detail-facts">
+            <div><span>Category</span><strong id="product-detail-category"></strong></div>
+            <div><span>Price per kilo</span><strong id="product-detail-kilo"></strong></div>
+            <div><span>Price per 25 kg sack</span><strong id="product-detail-sack"></strong></div>
+          </div>
+          <section class="product-detail-description"><h3>Description</h3><p id="product-detail-description"></p></section>
+        </div>
+        <div class="product-detail-footer"><button type="button" class="button" data-close-product-details>Close</button></div>
+      </div>
+    </dialog>
   </main>
   <footer class="site-footer">
     <div class="footer-grid">
@@ -370,6 +388,7 @@
         aria-label="Send message">&#10148;</button></form>
   </aside>
   <div class="toast" id="toast" role="status"></div>
+  <script src="<?= base_url('js/userErrors.js') ?>" defer></script>
   <script src="<?= base_url('js/products.js') ?>" defer></script>
   <script src="<?= base_url('js/chatController.js') ?>" defer></script>
   <script>window.adminViewsUrl = <?= json_encode(site_url('admin/views')) ?>;</script>
@@ -385,15 +404,19 @@
   <script>window.salaryAdvanceUrl = <?= json_encode(site_url('api/staff/salary-advances')) ?>;</script>
   <script>window.salaryClaimUrl = <?= json_encode(site_url('api/staff/salary-claims')) ?>;</script>
   <script>window.adminSalaryRequestsUrl = <?= json_encode(site_url('api/admin/salary-requests')) ?>;</script>
+  <script>window.adminSalaryRepaymentsUrl = <?= json_encode(site_url('api/admin/salary-repayments')) ?>;</script>
   <script>window.productsUrl = <?= json_encode(site_url('api/products')) ?>;</script>
   <script>window.productsAssetBase = <?= json_encode(base_url()) ?>;</script>
   <script>window.applicantsUrl = <?= json_encode(site_url('api/applicants')) ?>;</script>
   <script>window.applicantAdminUrl = <?= json_encode(site_url('api/admin/applicants')) ?>;</script>
   <script src="<?= base_url('js/adminController.js') ?>" defer></script>
+  <script src="<?= base_url('js/adminDashboard.js') ?>" defer></script>
   <script src="<?= base_url('js/adminTableSearch.js') ?>" defer></script>
   <script src="<?= base_url('js/adminProducts.js') ?>" defer></script>
   <script src="<?= base_url('js/adminApplicants.js') ?>" defer></script>
   <script src="<?= base_url('js/adminAttendance.js') ?>" defer></script>
+  <script src="<?= base_url('js/adminAttendanceCalendar.js') ?>" defer></script>
+  <script src="<?= base_url('js/adminSalary.js') ?>" defer></script>
   <script src="<?= base_url('js/appController.js') ?>" defer></script>
 </body>
 

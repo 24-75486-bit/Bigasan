@@ -1,3 +1,5 @@
+<?= view('admin/salary_management', get_defined_vars()) ?>
+<?php return; ?>
 <section class="panel">
   <div class="panel-title"><div><h2>Payroll &amp; Salary Requests</h2><p>Review requests for salary advances and computed salary payouts.</p></div></div>
   <div class="stats-grid">

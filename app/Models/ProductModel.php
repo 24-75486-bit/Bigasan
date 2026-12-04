@@ -9,7 +9,7 @@ class ProductModel extends Model
     protected $table = 'products';
     protected $primaryKey = 'id';
     protected $returnType = 'array';
-    protected $allowedFields = ['name', 'category', 'price', 'unit', 'photo'];
+    protected $allowedFields = ['name', 'category', 'description', 'price', 'unit', 'photo'];
     protected $useTimestamps = true;
     protected $dateFormat = 'datetime';
 }

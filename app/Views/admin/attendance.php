@@ -1,3 +1,5 @@
+<?= view('admin/attendance_calendar', get_defined_vars()) ?>
+<?php return; ?>
 <section class="panel">
   <div class="panel-title"><div><h2>Attendance</h2><p>Team attendance records</p></div></div>
   <div class="stats-grid"><article class="stat-card"><div><small>Present today</small><strong>10</strong></div></article><article class="stat-card"><div><small>Absent today</small><strong>2</strong></div></article><article class="stat-card"><div><small>Attendance rate</small><strong>83%</strong></div></article></div>

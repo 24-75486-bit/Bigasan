@@ -21,7 +21,7 @@ async function loadStaffModule(name, updateRoute = true) {
     target.innerHTML = await response.text();
     if (moduleName === 'overview' || moduleName === 'attendance') drawCalendar();
   } catch (error) {
-    target.innerHTML = '<section class="panel"><p>Hindi ma-load ang staff section. Subukan ulit mamaya.</p></section>';
+    target.innerHTML = '<section class="panel"><p>We could not load this section. Please refresh the page and try again.</p></section>';
   } finally {
     target.removeAttribute('aria-busy');
   }
@@ -75,7 +75,7 @@ async function restoreViewFromLocation() {
 
   try {
     const response = await fetch(window.authSessionUrl, { headers: { 'Accept': 'application/json' } });
-    const sessionData = await response.json();
+    const sessionData = await readUserResponse(response, 'Your session has expired. Please sign in again.');
     if (!response.ok) throw new Error(sessionData.message || 'Your session has expired. Sign in again.');
     if (sessionData.role === 'staff' && sessionData.profile) {
       window.activeStaffProfile = sessionData.profile;
@@ -112,11 +112,26 @@ async function restoreViewFromLocation() {
     throw new Error('You do not have access to that section. Sign in with the correct account.');
   } catch (error) {
     showPage('login', true);
-    document.getElementById('login-error').textContent = error.message;
+    document.getElementById('login-error').textContent = userFacingError(error, 'Your session has expired. Please sign in again.');
   }
 }
 function openLogin() { document.getElementById('login-error').textContent = ''; document.getElementById('login-form').reset(); showPage('login'); }
 document.addEventListener('click', e => {
+  const repaymentReceipt = e.target.closest('[data-view-repayment-receipt]');
+  if (repaymentReceipt) {
+    document.getElementById('staff-receipt-number').textContent = repaymentReceipt.dataset.number;
+    document.getElementById('staff-receipt-amount').textContent = `₱${Number(repaymentReceipt.dataset.amount).toLocaleString('en-PH', { minimumFractionDigits: 2 })}`;
+    document.getElementById('staff-receipt-before').textContent = `₱${Number(repaymentReceipt.dataset.before).toLocaleString('en-PH', { minimumFractionDigits: 2 })}`;
+    document.getElementById('staff-receipt-after').textContent = `₱${Number(repaymentReceipt.dataset.after).toLocaleString('en-PH', { minimumFractionDigits: 2 })}`;
+    document.getElementById('staff-receipt-period').textContent = repaymentReceipt.dataset.period;
+    document.getElementById('staff-receipt-date').textContent = repaymentReceipt.dataset.date;
+    document.getElementById('staff-repayment-receipt-dialog').showModal();
+    return;
+  }
+  if (e.target.closest('[data-close-staff-receipt]')) {
+    document.getElementById('staff-repayment-receipt-dialog')?.close();
+    return;
+  }
   const calendarButton = e.target.closest('[data-calendar-month]'); if (calendarButton) { shownMonth += Number(calendarButton.dataset.calendarMonth); if (shownMonth < 0) { shownMonth = 11; shownYear--; } if (shownMonth > 11) { shownMonth = 0; shownYear++; } drawCalendar(); return; }
   const sidebarToggle = e.target.closest('.sidebar-toggle'); if (sidebarToggle) {
     const collapsed = document.body.classList.toggle('sidebar-collapsed');
@@ -146,7 +161,7 @@ document.addEventListener('click', e => {
       if (!response.ok) throw new Error('Could not log out. Please try again.');
       document.getElementById('logout-confirm-dialog').close();
       showPage('home');
-    }).catch(error => { message.textContent = error.message; }).finally(() => { button.disabled = false; });
+    }).catch(error => { message.textContent = userFacingError(error, 'We could not sign you out. Please try again.'); }).finally(() => { button.disabled = false; });
     return;
   }
   const settingsPassword = e.target.closest('[data-settings-password-reset]');
@@ -158,7 +173,6 @@ document.addEventListener('click', e => {
     return;
   }
   const page = e.target.closest('[data-page]'); if (page) { e.preventDefault(); showPage(page.dataset.page); return; }
-  const add = e.target.closest('[data-add]'); if (add) { toast(`${add.dataset.add} added to your basket`); return; }
   const filter = e.target.closest('[data-filter]'); if (filter) { document.querySelectorAll('.filter').forEach(f => f.classList.toggle('active', f === filter)); renderProducts('all-products', filter.dataset.filter === 'All' ? products : products.filter(p => (p.category || p.type) === filter.dataset.filter)); return; }
   const staff = e.target.closest('[data-staff]'); if (staff) { e.preventDefault(); document.querySelectorAll('[data-staff].side-link').forEach(x => x.classList.toggle('selected', x.dataset.staff === staff.dataset.staff)); loadStaffModule(staff.dataset.staff); return; }
   const admin = e.target.closest('[data-admin]'); if (admin) { e.preventDefault(); document.querySelectorAll('[data-admin].side-link').forEach(x => x.classList.toggle('selected', x === admin)); loadAdminModule(admin.dataset.admin); return; }
@@ -184,9 +198,9 @@ document.getElementById('login-form').addEventListener('submit', async e => {
     } catch {
       result = null;
     }
-    if (!result || typeof result !== 'object') throw new Error('Hindi JSON ang sagot ng login server.');
-    if (!response.ok) throw new Error(result.message || 'Hindi makapag-sign in.');
-    if (!result.role) throw new Error('Walang role sa sagot ng login server. I-refresh ang app at subukan muli.');
+    if (!result || typeof result !== 'object') throw new Error('We could not sign you in right now. Please try again.');
+    if (!response.ok) throw new Error(result.message || 'We could not sign you in. Check your email and password.');
+    if (!result.role) throw new Error('We could not verify your account. Please refresh the page and try again.');
     document.getElementById('login-error').textContent = '';
     if (result.role === 'staff' && result.profile) {
       window.activeStaffProfile = result.profile;
@@ -210,9 +224,7 @@ document.getElementById('login-form').addEventListener('submit', async e => {
       showPage(result.role);
     }
   } catch (error) {
-    document.getElementById('login-error').textContent = error.message === 'Failed to fetch'
-      ? 'Hindi maabot ang server. Patakbuhin muna ang backend.'
-      : error.message;
+    document.getElementById('login-error').textContent = userFacingError(error, 'We could not sign you in. Please check your connection and try again.');
   }
 });
 
@@ -288,13 +300,13 @@ document.getElementById('reset-confirm-yes').addEventListener('click', async eve
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ email: passwordResetEmail })
     });
-    const result = await response.json();
+    const result = await readUserResponse(response, 'We could not send a reset code. Please try again.');
     if (!response.ok) throw new Error(result.message || 'Could not send the reset code.');
     showResetStep('code');
     resetMessage.textContent = 'If this email has an account, a reset code has been sent. Check your inbox and spam folder.';
     document.getElementById('reset-code').focus();
   } catch (error) {
-    resetMessage.textContent = error.message;
+    resetMessage.textContent = userFacingError(error, 'We could not send a reset code. Please try again.');
   } finally {
     button.disabled = false;
   }
@@ -314,14 +326,14 @@ document.getElementById('reset-code-form').addEventListener('submit', async even
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ email: passwordResetEmail, code })
     });
-    const result = await response.json();
+    const result = await readUserResponse(response, 'We could not verify that code. Please request a new one and try again.');
     if (!response.ok) throw new Error(result.message || 'Wrong code. Try again.');
     passwordResetCode = code;
     resetMessage.textContent = '';
     showResetStep('password');
     document.getElementById('reset-new-password').focus();
   } catch (error) {
-    resetMessage.textContent = error.message;
+    resetMessage.textContent = userFacingError(error, 'We could not verify that code. Please request a new one and try again.');
     document.getElementById('reset-code').focus();
   } finally {
     button.disabled = false;
@@ -347,7 +359,7 @@ document.getElementById('reset-password-form').addEventListener('submit', async 
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ email: passwordResetEmail, code: passwordResetCode, password, confirmation })
     });
-    const result = await response.json();
+    const result = await readUserResponse(response, 'We could not change your password. Please try again.');
     if (!response.ok) {
       if (String(result.message || '').toLowerCase().includes('code')) showResetStep('code');
       throw new Error(result.message || 'Could not change your password.');
@@ -360,7 +372,7 @@ document.getElementById('reset-password-form').addEventListener('submit', async 
     showPage('login');
     toast('Password changed. Sign in with your new password.');
   } catch (error) {
-    resetMessage.textContent = error.message;
+    resetMessage.textContent = userFacingError(error, 'We could not change your password. Please try again.');
   } finally {
     button.disabled = false;
   }
@@ -424,13 +436,13 @@ document.addEventListener('submit', event => {
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ amount: Number(form.elements.amount.value) })
   }).then(async response => {
-    const result = await response.json();
+    const result = await readUserResponse(response, 'We could not save your advance request. Please try again.');
     if (!response.ok) throw new Error(result.message || 'Could not save your request.');
-    message.textContent = result.message;
+    message.textContent = userFacingError(result.message, 'Your advance request was saved.');
     toast(result.message);
     if (typeof loadStaffModule === 'function') loadStaffModule('salary');
   }).catch(error => {
-    message.textContent = error.message;
+    message.textContent = userFacingError(error, 'We could not save your advance request. Please try again.');
     submit.disabled = false;
   });
 });
@@ -466,39 +478,16 @@ async function submitSalaryClaim(button) {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({})
     });
-    const result = await response.json();
+    const result = await readUserResponse(response, 'We could not send your salary request. Please try again.');
     if (!response.ok) throw new Error(result.message || 'Could not send the salary request.');
     dialog.close();
     toast(result.message);
     if (typeof loadStaffModule === 'function') loadStaffModule('salary');
   } catch (error) {
-    message.textContent = error.message;
+    message.textContent = userFacingError(error, 'We could not send your salary request. Please try again.');
     button.disabled = false;
   }
 }
-
-document.addEventListener('click', async event => {
-  const action = event.target.closest('[data-salary-request-status]');
-  if (!action) return;
-  const status = action.dataset.salaryRequestStatus;
-  const type = action.dataset.requestType === 'salary' ? 'computed salary payout' : 'salary advance';
-  if (!window.confirm(`${status === 'approved' ? 'Approve' : 'Reject'} this ${type} request?`)) return;
-  action.disabled = true;
-  try {
-    const response = await fetch(`${window.adminSalaryRequestsUrl}/${action.dataset.requestId}/status`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ status })
-    });
-    const result = await response.json();
-    if (!response.ok) throw new Error(result.message || 'Could not update salary request.');
-    toast(result.message);
-    if (typeof loadAdminModule === 'function') loadAdminModule('salary', false);
-  } catch (error) {
-    toast(error.message);
-    action.disabled = false;
-  }
-});
 
 document.getElementById('password-setup-form').addEventListener('submit', event => {
   event.preventDefault();
@@ -545,7 +534,7 @@ document.getElementById('confirm-password-setup').addEventListener('click', asyn
         confirmation: document.getElementById('confirm-staff-password').value
       })
     });
-    const result = await response.json();
+    const result = await readUserResponse(response, 'We could not save your password. Please try again.');
     if (!response.ok) throw new Error(result.message || 'Could not save your password.');
     document.getElementById('password-confirm-dialog').close();
     toast('Password saved. Welcome to the staff portal.');
@@ -554,7 +543,7 @@ document.getElementById('confirm-password-setup').addEventListener('click', asyn
     showPage('staff');
   } catch (error) {
     document.getElementById('password-confirm-dialog').close();
-    message.textContent = error.message;
+    message.textContent = userFacingError(error, 'We could not save your password. Please try again.');
   } finally {
     button.disabled = false;
   }
@@ -601,7 +590,7 @@ if (birthdayInput && ageInput && applicationForm) {
         method: 'POST',
         body: new FormData(applicationForm)
       });
-      const result = await response.json();
+      const result = await readUserResponse(response, 'We could not submit your application. Please check your connection and try again.');
       if (!response.ok) throw new Error(result.message || 'Unable to submit your application.');
       message.textContent = 'Thank you! Your application and photo were sent for review.';
       applicationForm.reset();
@@ -609,7 +598,7 @@ if (birthdayInput && ageInput && applicationForm) {
       photoPreview.removeAttribute('src');
       photoPreview.hidden = true;
     } catch (error) {
-      message.textContent = error.message || 'Unable to submit your application. Please try again.';
+      message.textContent = userFacingError(error, 'We could not submit your application. Please check your connection and try again.');
     } finally {
       submitButton.disabled = false;
     }

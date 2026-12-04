@@ -6,11 +6,11 @@
     </div>
     <button id="add-product-open" class="button" type="button">Add product</button>
   </div>
-  <label class="admin-table-search">Search products<input type="search" data-table-search placeholder="Product name or category" autocomplete="off"></label>
+  <label class="admin-table-search">Search products<input type="search" data-table-search data-search-columns="1,3" placeholder="Product name or category" autocomplete="off"></label>
   <p class="admin-search-status" data-table-search-status role="status" aria-live="polite"></p>
   <div class="table-wrap">
     <table>
-      <thead><tr><th>Picture</th><th>Product</th><th>Category</th><th>Price per kilo</th><th>Price per 25 kg sack</th><th>Action</th></tr></thead>
+      <thead><tr><th>Picture</th><th>Product</th><th>Description</th><th>Category</th><th>Price per kilo</th><th>Price per 25 kg sack</th><th>Action</th></tr></thead>
       <tbody>
         <?php foreach ($products as $product): ?>
           <?php
@@ -23,6 +23,7 @@
           <tr>
             <td><img class="product-admin-thumb" src="<?= esc($photoUrl, 'attr') ?>" alt="<?= esc($product['name'], 'attr') ?>"></td>
             <td><?= esc($product['name']) ?></td>
+            <td><?= esc($product['description'] ?? '') ?></td>
             <td><?= esc($product['category']) ?></td>
             <td>&#8369;<?= esc(number_format((float) $product['price'], 2)) ?></td>
             <td>&#8369;<?= esc(number_format($sackPrice, 2)) ?></td>
@@ -30,6 +31,7 @@
               data-edit-product
               data-id="<?= esc((string) $product['id'], 'attr') ?>"
               data-name="<?= esc($product['name'], 'attr') ?>"
+              data-description="<?= esc($product['description'] ?? '', 'attr') ?>"
               data-price="<?= esc((string) $product['price'], 'attr') ?>"
               data-photo="<?= esc($photoUrl, 'attr') ?>">Edit</button></td>
           </tr>
@@ -58,6 +60,9 @@
     <label>Product name
       <input name="name" type="text" maxlength="120" required>
     </label>
+    <label>Description
+      <textarea name="description" maxlength="1000" rows="3" required placeholder="Describe the rice variety and its texture, aroma, or best use."></textarea>
+    </label>
     <label>Price per kilo
       <div class="product-price-input"><span aria-hidden="true">&#8369;</span><input name="price" type="number" min="0.01" step="0.01" required></div>
     </label>
@@ -74,6 +79,7 @@
   <div class="product-edit-form">
     <div class="panel-title"><div><h2 id="product-edit-confirm-title">Confirm product changes</h2><p>Save these changes to the database and homepage?</p></div></div>
     <p><strong id="product-edit-confirm-name"></strong></p>
+    <p id="product-edit-confirm-description"></p>
     <p>Price per kilo: <strong id="product-edit-confirm-kilo"></strong></p>
     <p>Price per 25 kg sack: <strong id="product-edit-confirm-sack"></strong></p>
     <p class="product-edit-error" id="product-edit-confirm-error" role="alert"></p>
@@ -98,6 +104,9 @@
     <label>Product name
       <input name="name" type="text" maxlength="120" required placeholder="e.g. Dinorado Rice">
     </label>
+    <label>Description
+      <textarea name="description" maxlength="1000" rows="3" required placeholder="Describe the rice variety and its texture, aroma, or best use."></textarea>
+    </label>
     <label>Price per kilo
       <div class="product-price-input"><span aria-hidden="true">&#8369;</span><input name="price" type="number" min="0.01" step="0.01" inputmode="decimal" required placeholder="0.00"></div>
     </label>
@@ -114,6 +123,7 @@
   <div class="product-edit-form">
     <div class="panel-title"><div><h2 id="product-add-confirm-title">Confirm new product</h2><p>Save this rice product to the database and homepage?</p></div></div>
     <p><strong id="product-add-confirm-name"></strong></p>
+    <p id="product-add-confirm-description"></p>
     <p>Price per kilo: <strong id="product-add-confirm-kilo"></strong></p>
     <p>Price per 25 kg sack: <strong id="product-add-confirm-sack"></strong></p>
     <p class="product-edit-error" id="product-add-confirm-error" role="alert"></p>

@@ -21,9 +21,13 @@ class Products extends BaseController
         }
 
         $name = trim((string) $this->request->getPost('name'));
+        $description = trim((string) $this->request->getPost('description'));
         $price = $this->request->getPost('price');
         if ($name === '' || mb_strlen($name) > 120) {
             return $this->response->setStatusCode(422)->setJSON(['message' => 'Enter a product name with no more than 120 characters.']);
+        }
+        if ($description === '' || mb_strlen($description) > 1000) {
+            return $this->response->setStatusCode(422)->setJSON(['message' => 'Enter a product description with no more than 1,000 characters.']);
         }
         if (! is_numeric($price) || ! is_finite((float) $price) || (float) $price <= 0 || (float) $price > 99999999.99) {
             return $this->response->setStatusCode(422)->setJSON(['message' => 'Enter a valid price per kilo greater than zero.']);
@@ -63,6 +67,7 @@ class Products extends BaseController
             $id = $products->insert([
                 'name' => $name,
                 'category' => 'Rice',
+                'description' => $description,
                 'price' => round((float) $price, 2),
                 'unit' => 'kg',
                 'photo' => $photoPath,
@@ -101,16 +106,21 @@ class Products extends BaseController
         }
 
         $name = trim((string) ($data['name'] ?? ''));
+        $description = trim((string) ($data['description'] ?? ''));
         $price = $data['price'] ?? null;
 
         if ($name === '' || mb_strlen($name) > 120) {
             return $this->response->setStatusCode(422)->setJSON(['message' => 'Enter a product name with no more than 120 characters.']);
+        }
+        if ($description === '' || mb_strlen($description) > 1000) {
+            return $this->response->setStatusCode(422)->setJSON(['message' => 'Enter a product description with no more than 1,000 characters.']);
         }
         if (! is_numeric($price) || (float) $price <= 0) {
             return $this->response->setStatusCode(422)->setJSON(['message' => 'Enter a price greater than zero.']);
         }
         $changes = [
             'name'  => $name,
+            'description' => $description,
             'price' => round((float) $price, 2),
             'unit'  => 'kg',
         ];

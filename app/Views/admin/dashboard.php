@@ -1,3 +1,5 @@
+<?= view('admin/dashboard_live', get_defined_vars()) ?>
+<?php return; ?>
 <div class="stats-grid admin-stats">
   <article class="stat-card">
     <div class="stat-icon green">&#9811;</div>

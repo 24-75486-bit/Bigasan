@@ -3,7 +3,7 @@
 <div class="stats-grid">
   <article class="stat-card"><div><small>Today's hours</small><strong><?= number_format((float) ($todayHours ?? 0), 2) ?></strong><em><?= esc($todayLabel ?? '') ?></em></div></article>
   <article class="stat-card"><div><small>Today's earned pay</small><strong>&#8369;<?= number_format((float) ($todayEarnings ?? 0), 2) ?></strong><em>&#8369;<?= number_format((float) ($hourlyRate ?? 60), 2) ?> per hour</em></div></article>
-  <article class="stat-card"><div><small>Earned this month</small><strong>&#8369;<?= number_format((float) ($monthEarnings ?? 0), 2) ?></strong><em><?= number_format((float) ($monthHours ?? 0), 2) ?> hours worked</em></div></article>
+  <article class="stat-card"><div><small>Net after advance deductions</small><strong>&#8369;<?= number_format((float) ($monthNetEarnings ?? $monthEarnings ?? 0), 2) ?></strong><em>Gross &#8369;<?= number_format((float) ($monthEarnings ?? 0), 2) ?> · <?= number_format((float) ($monthDeductions ?? 0), 2) ?> deducted</em></div></article>
 </div>
 <div class="staff-columns staff-page-panels">
   <article class="panel">
@@ -12,7 +12,8 @@
       <p><span>Hours worked today</span><b><?= number_format((float) ($todayHours ?? 0), 2) ?> hrs</b></p>
       <p><span>Today's pay</span><b>&#8369;<?= number_format((float) ($todayEarnings ?? 0), 2) ?></b></p>
       <p><span>Hours worked this month</span><b><?= number_format((float) ($monthHours ?? 0), 2) ?> hrs</b></p>
-      <p class="net"><span>Pay earned this month</span><b>&#8369;<?= number_format((float) ($monthEarnings ?? 0), 2) ?></b></p>
+      <p><span>Advance repayments deducted</span><b>&#8369;<?= number_format((float) ($monthDeductions ?? 0), 2) ?></b></p>
+      <p class="net"><span>Net pay this month</span><b>&#8369;<?= number_format((float) ($monthNetEarnings ?? $monthEarnings ?? 0), 2) ?></b></p>
       <p><span>Available to request</span><b>&#8369;<?= number_format((float) ($salaryClaimable ?? 0), 2) ?></b></p>
     </div>
     <button class="button full salary-claim-open" type="button" data-amount="<?= esc(number_format((float) ($salaryClaimable ?? 0), 2, '.', ''), 'attr') ?>" <?= (float) ($salaryClaimable ?? 0) <= 0 ? 'disabled' : '' ?>>Request computed salary</button>

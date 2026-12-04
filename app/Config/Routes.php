@@ -21,6 +21,8 @@ $routes->post('api/admin/employees/(:num)/attendance', 'Attendance::adminAction/
 $routes->post('api/staff/salary-advances', 'SalaryAdvances::create');
 $routes->post('api/staff/salary-claims', 'SalaryAdvances::claimSalary');
 $routes->post('api/admin/salary-requests/(:num)/status', 'SalaryAdvances::updateStatus/$1');
+$routes->post('api/admin/salary-requests/(:num)/repay', 'SalaryAdvances::recordRepayment/$1');
+$routes->post('api/admin/salary-repayments/(:num)/email', 'SalaryAdvances::emailRepaymentReceipt/$1');
 $routes->get('admin/views/products', 'Products::adminView');
 $routes->get('admin/views/applicants', 'Applicants::adminView');
 $routes->get('admin/views/(:segment)', 'Home::adminView/$1');

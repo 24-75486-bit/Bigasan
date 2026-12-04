@@ -164,7 +164,7 @@ class Applicants extends BaseController
         if ($status === 'rejected') {
             $mailerConfig = $this->hiringMailerConfig();
             if ($mailerConfig === null) {
-                return $this->response->setStatusCode(503)->setJSON(['message' => 'Rejection email is not configured. Add the SMTP settings to .env before rejecting applicants.']);
+                return $this->response->setStatusCode(503)->setJSON(['message' => 'Applicant email notifications are unavailable. Contact the system administrator before rejecting this application.']);
             }
 
             $mailer = service('email', $mailerConfig, false);
@@ -179,7 +179,7 @@ class Applicants extends BaseController
             if (! $mailer->send()) {
                 // Never log SMTP debugger output: it can contain encoded credentials.
                 log_message('error', 'Applicant update email could not be sent for applicant {id}; SMTP details withheld.', ['id' => $id]);
-                return $this->response->setStatusCode(503)->setJSON(['message' => 'Could not send the applicant update email. Check SMTP settings in .env and try again.']);
+                return $this->response->setStatusCode(503)->setJSON(['message' => 'We could not email the applicant. Please try again later or contact the system administrator.']);
             }
 
             $applicantModel->update($id, [
@@ -192,7 +192,7 @@ class Applicants extends BaseController
 
         $mailerConfig = $this->hiringMailerConfig();
         if ($mailerConfig === null) {
-            return $this->response->setStatusCode(503)->setJSON(['message' => 'Hiring email is not configured. Add the SMTP settings to .env before accepting applicants.']);
+            return $this->response->setStatusCode(503)->setJSON(['message' => 'Hiring emails are unavailable. Contact the system administrator before accepting this application.']);
         }
 
         if (model(UserModel::class)->where('email', $applicant['email'])->first() !== null) {
@@ -224,7 +224,7 @@ class Applicants extends BaseController
                 'photo_path' => $applicant['photo_path'],
                 'position' => $applicant['position'],
                 'basic_salary' => 0,
-                'hourly_rate' => 60,
+                'hourly_rate' => EmployeeModel::hourlyRateForPosition((string) $applicant['position']),
                 'allowance' => 0,
                 'hire_date' => $now->format('Y-m-d'),
                 'status' => 'active',
@@ -267,10 +267,10 @@ class Applicants extends BaseController
             $db->transRollback();
             log_message('error', 'Could not hire applicant {id}: {error}', ['id' => $id, 'error' => $error->getMessage()]);
             $message = str_starts_with($error->getMessage(), 'SMTP_AUTH_REJECTED:')
-                ? 'Gmail rejected the SMTP credentials (535). Create the App Password while signed in to the same account as email.SMTPUser, then update email.SMTPPass in .env.'
+                ? 'We could not send the hiring email. Please ask the system administrator to check the email account settings.'
                 : (str_contains($error->getMessage(), 'hiring email')
-                    ? 'Could not send the hiring email. Check SMTP settings in .env and try again.'
-                    : 'Could not complete hiring. Check the application log and try again.');
+                    ? 'We could not send the hiring email. Please try again later or contact the system administrator.'
+                    : 'We could not complete this hiring decision. Please try again or contact the system administrator.');
             return $this->response->setStatusCode(503)->setJSON(['message' => $message]);
         }
 

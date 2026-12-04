@@ -41,7 +41,7 @@ document.addEventListener('click', async event => {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ status: action.dataset.status })
     });
-    const result = await response.json();
+    const result = await readUserResponse(response, 'We could not update this application. Please try again.');
     if (!response.ok) throw new Error(result.message || 'Could not update applicant status.');
 
     const status = row.querySelector('[data-applicant-status-label]');
@@ -49,9 +49,9 @@ document.addEventListener('click', async event => {
     status.classList.remove('status-for_review');
     status.classList.add(`status-${result.status}`);
     actions.forEach(button => button.remove());
-    message.textContent = result.message || `Applicant marked ${result.status}.`;
+    message.textContent = userFacingError(result.message || `Applicant marked ${result.status}.`, 'The application decision was saved.');
   } catch (error) {
     actions.forEach(button => { button.disabled = false; });
-    message.textContent = error.message || 'Could not update applicant status. Please try again.';
+    message.textContent = userFacingError(error, 'We could not update this application. Please try again.');
   }
 });

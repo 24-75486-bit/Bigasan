@@ -1,6 +1,6 @@
-# Integrain
+﻿# Integrain
 
-Integrain is a rice retailer management system UI for Jun & Bebot's Rice Retailer. It has a public homepage and an admin portal. The pages currently use sample data for display.
+Integrain is a rice retailer management system for Jun & Bebot's Rice Retailer. It has a public homepage, a staff portal, and an admin portal. Product listings and product edits are stored in MySQL; some reports and portal summaries still use sample data.
 
 ## What each screen is for
 
@@ -9,7 +9,7 @@ Integrain is a rice retailer management system UI for Jun & Bebot's Rice Retaile
 - **Admin dashboard** (`app/Views/admin/dashboard.php`) – Quick view of employees, attendance, applicants, payroll, and recent transactions.
 - **Employees** (`app/Views/admin/employees.php`) – Shows the employee list, roles, active status, and monthly salary.
 - **Attendance** (`app/Views/admin/attendance.php`) – Shows who is present or absent and the team's attendance records.
-- **Products** (`app/Views/admin/products.php`) - Admins can add and edit rice products with a name, price per kilo, and picture. New products require a confirmation before they are saved to MySQL. The price for a 25 kg sack is calculated automatically and shown on the admin page and homepage.
+- **Products** (`app/Views/admin/products.php`) - Admins can add and edit rice products with a name, required description, price per kilo, and picture. The description is saved in MySQL and appears in the admin list and the homepage product details modal. New products require a confirmation before they are saved. The price for a 25 kg sack is calculated automatically and shown on the admin page and homepage.
 - **Applicants** (`app/Views/admin/applicants.php`) – Lists homepage applications, lets admins view applicant details and photo, and save an accepted or rejected decision.
 - **Salary & Payroll** (`app/Views/admin/salary.php`) – Summarizes payroll and shows each employee's basic salary, allowance, and net pay.
 - **Reports** (`app/Views/admin/reports.php`) – Gives short attendance, payroll, and applicant summaries by period.
@@ -17,7 +17,7 @@ Integrain is a rice retailer management system UI for Jun & Bebot's Rice Retaile
 ## How the UI works
 
 1. A visitor opens `/` and sees the homepage.
-2. The visitor can browse products, open Login, or choose Apply to jump to the required application form at the bottom of the homepage. Submitting it saves the details and photo in `job_applicants` with status `for_review`.
+2. The visitor can browse the homepage products. Selecting a product card opens a details modal with its picture, category, description, per-kilo price, and calculated 25 kg sack price. Ratings and basket actions are not shown. Visitors can also open Login or choose Apply to jump to the required application form at the bottom of the homepage. Submitting it saves the details and photo in `job_applicants` with status `for_review`.
 3. After sign-in, the account opens its portal. Staff use the staff dashboard; admins use the admin dashboard and its section sidebar.
 4. Choosing a sidebar section asks the `admin/views/{section}` route for that section's view. `Home::adminView()` serves the non-product admin sections; product administration is handled by `Products::adminView()`.
 5. The selected admin view is inserted into `#admin-module-content` by `public/js/adminController.js`. Staff tabs load their matching view from `app/Views/staff/` into `#staff-module-content`.
@@ -31,7 +31,7 @@ Integrain is a rice retailer management system UI for Jun & Bebot's Rice Retaile
 5. Run `php spark db:seed IntegrainDemoSeeder` to add sample records.
 6. Run `php spark db:seed AdminAccountSeeder` to create/reset the requested administrator account. Its password is stored as a hash.
 
-After setup, the admin Products page saves edits to MySQL. Product pictures can be JPG, PNG, or WEBP files up to 2 MB and are stored in `public/uploads/products/`. The homepage reloads the saved values from the same table.
+After setup, the admin Products page saves edits to MySQL. Product pictures can be JPG, PNG, or WEBP files up to 2 MB and are stored in `public/uploads/products/`. Product descriptions are required and limited to 1,000 characters. The homepage reloads the name, description, picture, category, and price from the same `products` table; the 25 kg sack price is calculated as per-kilo price multiplied by 25.
 
 The database structure also includes:
 
@@ -50,7 +50,7 @@ Applications cannot reuse a name already present in the applicant or employee re
 
 To enable hiring email, copy the SMTP settings listed in `env` into `.env` and configure `email.fromEmail`, `email.SMTPHost`, `email.SMTPUser`, `email.SMTPPass`, `email.SMTPPort` (normally 587), and `email.SMTPCrypto` (normally `tls`). The accept action stays uncommitted if SMTP is missing or email delivery fails. Never commit `.env` or share the SMTP app password.
 
-Schema changes are added as new migration files under `app/Database/Migrations/`. Update the versioned migration and matching model when the system's fields change; this keeps future database updates repeatable.
+Schema changes are added as new migration files under `app/Database/Migrations/`. Migration `2026-12-04-000015_AddProductDescriptions.php` adds `products.description` and fills existing product rows with variety-based descriptions. Run `php spark migrate` after pulling this update. Update the versioned migration and matching model when the system's fields change; this keeps future database updates repeatable.
 
 Product changes, applications, login, hiring, employee attendance, staff attendance/pay summaries, password resets, and salary requests are connected to MySQL. Payroll reports and some other admin/staff sections still contain sample UI data.
 
@@ -85,9 +85,19 @@ The Applicants sidebar badge and dashboard's Pending applicants card show the li
 
 ## Staff attendance, daily pay, and salary advances
 
+- Admin > Attendance has a month calendar. Each past date shows the names of employees marked present or absent; select a date for the full attendance list and search by name, position, or status. It reads the same `attendance_records` rows used by Staff > Attendance, so time in, time out, hours, and computed pay come from saved staff punches. A missing record for an active employee hired by that date is counted as absent after that workday; on the current date, employees without a time-in remain `No record` until 7:00 PM Manila time. Future dates are marked `Upcoming`.
 - Apply the latest database changes with `php spark migrate`. Migration `2026-12-03-000006_AddHourlyRateAndAdvanceRepayment.php` adds the employee hourly rate (default PHP 60/hour) and repaid amount for advances. Attendance time-in/time-out is stored in `attendance_records` with the employee and Manila attendance date.
 - In Admin > Employees, Time in is enabled between 7:00 AM and 7:00 PM Manila time. Time out becomes enabled at 7:00 PM. The backend checks the same schedule and prevents duplicate punches, time out without a time in, and punches outside the allowed window. Button availability refreshes while the page is open. The recorded times are saved in the database; pay is calculated as actual elapsed hours multiplied by the employee hourly rate.
 - Staff > Attendance shows each saved attendance date, time in/out, hours worked, and computed daily pay. An open shift uses the current Manila time for a live estimate. Staff > Salary shows today's estimate and the current month's total based on attendance records.
 - Staff can submit an advance request only if the request keeps the combined pending and approved unpaid balance at or below PHP 8,000. The amount still owed subtracts `repaid_amount`; if the limit is reached, the form is replaced by a clear limit message. Advance requests are saved in `salary_advance_requests`.
 - Migration `2026-12-03-000010_AddSalaryPayoutRequests.php` adds a request type and salary period to that table. It has been applied to the configured database. Staff advance requests are enabled after 5 present days in the current month and positive computed attendance pay; the backend enforces the same rule. Staff can also request the unrequested part of computed monthly pay, confirm the request, and follow its status. Admin > Salary shows each request as an advance or computed salary payout and supports approving or rejecting pending requests.
 - Login checks the `users` table and stores the user role and linked employee ID in the server session. The current page and admin/staff section are kept in the URL fragment (for example, `#admin/applicants`), and refresh restores that route after checking the session. Admin and staff view endpoints require the matching role. Seeded sample employees do not get login accounts automatically; hired applicants receive staff accounts through the acceptance flow.
+
+### Salary advance repayments and receipts
+
+- Admin > Salary uses an in-app Yes/No confirmation before approving or rejecting a pending salary request. Approved advances can be repaid in installments from the employee's computed monthly pay. The administrator enters the installment amount and confirms it before saving.
+- Repayment amounts cannot exceed either the remaining approved advance balance or the employee's available computed pay for the current month. Available pay is reduced by pending/approved salary payout requests and previous advance repayments, so it cannot be deducted or claimed twice.
+- Migration `2026-12-04-000014_CreateSalaryAdvanceRepayments.php` creates `salary_advance_repayments`. Each saved deduction updates `salary_advance_requests.repaid_amount` and stores the employee, salary period, amount, before/after balance, admin, receipt-email timestamp, and creation time.
+- After saving a deduction, Admin can choose Yes or No to email the generated receipt to the employee. Sending uses the SMTP configuration in `.env`. The staff member can view the same receipt in Staff > Transactions even when the email is skipped. The receipt contains a unique reference, deduction, salary period, date, and advance balances before and after payment.
+- Staff salary and dashboard views show monthly gross computed pay, advance repayments deducted, and net pay. Admin > Employees shows today's and monthly hours/pay plus the approved advance balance. Net computed pay is gross attendance pay less repayment installments.
+- Apply the new schema change with `php spark migrate` before recording repayments. It creates the repayment and receipt history table; existing advance balances remain in `salary_advance_requests`.

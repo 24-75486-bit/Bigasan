@@ -12,4 +12,9 @@ class EmployeeModel extends Model
     protected $allowedFields = ['user_id', 'employee_code', 'full_name', 'email', 'contact_number', 'address', 'photo_path', 'birthday', 'position', 'basic_salary', 'hourly_rate', 'allowance', 'hire_date', 'status'];
     protected $useTimestamps = true;
     protected $dateFormat = 'datetime';
+
+    public static function hourlyRateForPosition(string $position): float
+    {
+        return str_contains(mb_strtolower(trim($position), 'UTF-8'), 'delivery') ? 80.0 : 60.0;
+    }
 }

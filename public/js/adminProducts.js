@@ -47,6 +47,7 @@ document.addEventListener('click', event => {
     delete form.dataset.confirmed;
     form.elements.id.value = editButton.dataset.id;
     form.elements.name.value = editButton.dataset.name;
+    form.elements.description.value = editButton.dataset.description || '';
     form.elements.price.value = editButton.dataset.price;
     form.elements.photo.value = '';
     document.getElementById('product-file-name').textContent = 'Current picture will be kept';
@@ -115,6 +116,7 @@ document.addEventListener('submit', async event => {
 
   if (form.dataset.confirmed !== 'true') {
     document.getElementById('product-edit-confirm-name').textContent = form.elements.name.value.trim();
+    document.getElementById('product-edit-confirm-description').textContent = form.elements.description.value.trim();
     document.getElementById('product-edit-confirm-kilo').textContent = formatProductPrice(Number(form.elements.price.value));
     document.getElementById('product-edit-confirm-sack').textContent = formatProductPrice(Number(form.elements.price.value) * 25);
     document.getElementById('product-edit-confirm-error').textContent = '';
@@ -134,17 +136,19 @@ document.addEventListener('submit', async event => {
     const formData = new FormData(form);
     formData.set('name', form.elements.name.value.trim());
     const response = await fetch(`${window.productsUrl}/${id}`, { method: 'POST', body: formData });
-    const result = await response.json();
+    const result = await readUserResponse(response, 'We could not save this product. Please try again.');
     if (!response.ok) throw new Error(result.message || 'Unable to save product.');
 
     const product = result.product;
     const row = document.querySelector(`[data-edit-product][data-id="${CSS.escape(String(product.id))}"]`).closest('tr');
     row.cells[0].querySelector('img').src = photoUrl(product.photo);
     row.cells[1].textContent = product.name;
-    row.cells[3].textContent = formatProductPrice(product.price);
-    row.cells[4].textContent = formatProductPrice(Number(product.price) * 25);
+    row.cells[2].textContent = product.description;
+    row.cells[4].textContent = formatProductPrice(product.price);
+    row.cells[5].textContent = formatProductPrice(Number(product.price) * 25);
     const edit = row.querySelector('[data-edit-product]');
     edit.dataset.name = product.name;
+    edit.dataset.description = product.description;
     edit.dataset.price = product.price;
     edit.dataset.photo = photoUrl(product.photo);
 
@@ -152,7 +156,7 @@ document.addEventListener('submit', async event => {
     document.getElementById('product-admin-message').textContent = `${product.name} saved. The homepage product list has been updated.`;
     await loadProducts();
   } catch (saveError) {
-    error.textContent = saveError.message || 'Unable to save product. Please try again.';
+    error.textContent = userFacingError(saveError, 'We could not save this product. Please try again.');
   } finally {
     saveButton.disabled = false;
     saveButton.textContent = 'Save changes';
@@ -167,6 +171,7 @@ document.addEventListener('submit', event => {
   document.getElementById('product-add-error').textContent = '';
   document.getElementById('product-add-confirm-error').textContent = '';
   document.getElementById('product-add-confirm-name').textContent = form.elements.name.value.trim();
+  document.getElementById('product-add-confirm-description').textContent = form.elements.description.value.trim();
   document.getElementById('product-add-confirm-kilo').textContent = formatProductPrice(Number(form.elements.price.value));
   document.getElementById('product-add-confirm-sack').textContent = formatProductPrice(Number(form.elements.price.value) * 25);
   document.getElementById('product-add-confirm-dialog').showModal();
@@ -182,7 +187,7 @@ async function createProduct(button) {
     const formData = new FormData(form);
     formData.set('name', form.elements.name.value.trim());
     const response = await fetch(window.productsUrl, { method: 'POST', body: formData });
-    const result = await response.json();
+    const result = await readUserResponse(response, 'We could not add this product. Please try again.');
     if (!response.ok) throw new Error(result.message || 'Unable to add product.');
 
     appendProductRow(result.product);
@@ -197,7 +202,7 @@ async function createProduct(button) {
     updateNewProductSackPrice();
     await loadProducts();
   } catch (errorResult) {
-    error.textContent = errorResult.message || 'Unable to add product. Please try again.';
+    error.textContent = userFacingError(errorResult, 'We could not add this product. Please try again.');
   } finally {
     button.disabled = false;
     button.textContent = 'Yes, add product';
@@ -213,6 +218,7 @@ function appendProductRow(product) {
   image.alt = product.name;
   imageCell.append(image);
   row.insertCell().textContent = product.name;
+  row.insertCell().textContent = product.description;
   row.insertCell().textContent = product.category || 'Rice';
   row.insertCell().textContent = formatProductPrice(product.price);
   row.insertCell().textContent = formatProductPrice(Number(product.price) * 25);
@@ -224,6 +230,7 @@ function appendProductRow(product) {
   edit.dataset.editProduct = '';
   edit.dataset.id = product.id;
   edit.dataset.name = product.name;
+  edit.dataset.description = product.description;
   edit.dataset.price = product.price;
   edit.dataset.photo = photoUrl(product.photo);
   actionCell.append(edit);

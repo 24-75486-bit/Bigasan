@@ -50,8 +50,8 @@ class Attendance extends BaseController
             return $this->response->setJSON(['message' => 'Time in recorded.', 'time' => $now->format('g:i A')]);
         }
 
-        if ($clock < self::SHIFT_END) {
-            return $this->response->setStatusCode(422)->setJSON(['message' => 'Time out becomes available at 7:00 PM Manila time.']);
+        if ($clock >= self::SHIFT_END) {
+            return $this->response->setStatusCode(422)->setJSON(['message' => 'Time out is available after time in and before 7:00 PM Manila time.']);
         }
         if ($record === null || empty($record['time_in'])) {
             return $this->response->setStatusCode(409)->setJSON(['message' => 'Record a time in before timing out.']);
@@ -66,8 +66,17 @@ class Attendance extends BaseController
     public static function hours(?string $timeIn, ?string $timeOut, ?string $today = null): float
     {
         if (empty($timeIn)) return 0.0;
-        $start = strtotime($timeIn);
-        $end = ! empty($timeOut) ? strtotime($timeOut) : ($today !== null ? strtotime($today) : false);
+        if (empty($timeOut) && $today !== null) {
+            $zone = new DateTimeZone(self::TZ);
+            $now = new DateTimeImmutable($today, $zone);
+            $workDate = $now->format('Y-m-d');
+            $start = (new DateTimeImmutable($workDate . ' ' . $timeIn, $zone))->getTimestamp();
+            $shiftEnd = (new DateTimeImmutable($workDate . ' ' . self::SHIFT_END, $zone))->getTimestamp();
+            $end = min($now->getTimestamp(), $shiftEnd);
+        } else {
+            $start = strtotime($timeIn);
+            $end = ! empty($timeOut) ? strtotime($timeOut) : false;
+        }
         if ($start === false || $end === false || $end <= $start) return 0.0;
         return round(($end - $start) / 3600, 2);
     }
