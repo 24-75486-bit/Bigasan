@@ -39,6 +39,15 @@
     <?php endif; ?>
   </article>
 </div>
+<article class="panel staff-detail-panel">
+  <div class="panel-title"><div><h2>Daily computed pay</h2><p>Saved attendance hours and pay for this month.</p></div></div>
+  <div class="table-wrap"><table><thead><tr><th>Date</th><th>Time in</th><th>Time out</th><th>Hours worked</th><th>Computed pay</th></tr></thead><tbody>
+    <?php foreach (($monthAttendanceRecords ?? []) as $record): ?>
+      <tr><td><?= esc(date('M j, Y', strtotime($record['attendance_date']))) ?></td><td><?= esc(! empty($record['time_in']) ? date('g:i A', strtotime($record['time_in'])) : '—') ?></td><td><?= esc(! empty($record['time_out']) ? date('g:i A', strtotime($record['time_out'])) : '—') ?></td><td><?= number_format((float) $record['hours_worked'], 2) ?> hrs</td><td>&#8369;<?= number_format((float) $record['daily_earnings'], 2) ?></td></tr>
+    <?php endforeach; ?>
+    <?php if (($monthAttendanceRecords ?? []) === []): ?><tr><td colspan="5">No attendance pay has been calculated this month yet.</td></tr><?php endif; ?>
+  </tbody></table></div>
+</article>
 <dialog id="salary-claim-confirm-dialog" class="applicant-details-dialog" aria-labelledby="salary-claim-title">
   <article class="panel">
     <div class="panel-title"><div><h2 id="salary-claim-title">Request computed salary?</h2><p>Confirm that you want to request <strong id="salary-claim-amount"></strong>.</p></div></div>

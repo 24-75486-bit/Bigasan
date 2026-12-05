@@ -234,4 +234,13 @@ function appendProductRow(product) {
   edit.dataset.price = product.price;
   edit.dataset.photo = photoUrl(product.photo);
   actionCell.append(edit);
+  const archive = document.createElement('button');
+  archive.className = 'button button-secondary';
+  archive.type = 'button';
+  archive.textContent = 'Delete';
+  archive.dataset.archiveRecord = '';
+  archive.dataset.archiveKind = 'product';
+  archive.dataset.recordId = product.id;
+  archive.dataset.recordName = product.name;
+  actionCell.append(archive);
 }

@@ -10,7 +10,8 @@ document.addEventListener('click', async event => {
       address: viewButton.dataset.address || 'Not provided',
       position: viewButton.dataset.position,
       submitted: viewButton.dataset.submitted,
-      status: viewButton.dataset.status === 'for_review' ? 'For review' : viewButton.dataset.status.charAt(0).toUpperCase() + viewButton.dataset.status.slice(1)
+      status: viewButton.dataset.status === 'for_review' ? 'For review' : viewButton.dataset.status === 'interview_scheduled' ? 'Interview scheduled' : viewButton.dataset.status.charAt(0).toUpperCase() + viewButton.dataset.status.slice(1),
+      interview: viewButton.dataset.interviewDate ? new Date(`${viewButton.dataset.interviewDate}T00:00:00`).toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' }) : 'Not scheduled'
     };
     for (const [key, value] of Object.entries(fields)) {
       document.getElementById(`applicant-detail-${key}`).textContent = value;
@@ -27,31 +28,80 @@ document.addEventListener('click', async event => {
     return;
   }
 
+  if (event.target.closest('[data-close-interview]')) {
+    document.getElementById('applicant-interview-dialog').close();
+    return;
+  }
+
   const action = event.target.closest('[data-review-applicant]');
   if (!action) return;
-  const row = action.closest('[data-applicant-row]');
+  if (action.dataset.status === 'interview_scheduled') {
+    const dialog = document.getElementById('applicant-interview-dialog');
+    const date = document.getElementById('applicant-interview-date');
+    date.min = new Date().toLocaleDateString('en-CA');
+    date.value = action.dataset.interviewDate || '';
+    dialog.dataset.applicantId = action.dataset.id;
+    dialog.showModal();
+    return;
+  }
+  if (!window.confirm(action.dataset.status === 'accepted'
+    ? 'Confirm that the interview is complete and accept this applicant?'
+    : 'Confirm that the interview is complete and reject this applicant?')) return;
+
+  await submitApplicantAction(action.dataset.id, action.dataset.status, {}, action);
+});
+
+document.getElementById('applicant-interview-form')?.addEventListener('submit', async event => {
+  event.preventDefault();
+  const dialog = document.getElementById('applicant-interview-dialog');
+  const date = document.getElementById('applicant-interview-date');
+  const button = event.currentTarget.querySelector('[type="submit"]');
+  button.disabled = true;
+  await submitApplicantAction(dialog.dataset.applicantId, 'interview_scheduled', { interviewDate: date.value }, button);
+  button.disabled = false;
+});
+
+async function submitApplicantAction(applicantId, requestedStatus, extraData) {
+  const row = document.querySelector(`[data-applicant-row="${CSS.escape(applicantId)}"]`);
+  if (!row) return;
   const actions = row.querySelectorAll('[data-review-applicant]');
   actions.forEach(button => { button.disabled = true; });
   const message = document.getElementById('applicant-admin-message');
   message.textContent = '';
 
   try {
-    const response = await fetch(`${window.applicantAdminUrl}/${action.dataset.id}/status`, {
+    const response = await fetch(`${window.applicantAdminUrl}/${applicantId}/status`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ status: action.dataset.status })
+      body: JSON.stringify({ status: requestedStatus, ...extraData })
     });
     const result = await readUserResponse(response, 'We could not update this application. Please try again.');
     if (!response.ok) throw new Error(result.message || 'Could not update applicant status.');
 
     const status = row.querySelector('[data-applicant-status-label]');
-    status.textContent = result.status === 'accepted' ? 'Accepted' : 'Rejected';
-    status.classList.remove('status-for_review');
-    status.classList.add(`status-${result.status}`);
-    actions.forEach(button => button.remove());
-    message.textContent = userFacingError(result.message || `Applicant marked ${result.status}.`, 'The application decision was saved.');
+    const labels = { for_review: 'For review', interview_scheduled: `Interview scheduled${result.interviewDate ? ` - ${result.interviewDate}` : ''}`, accepted: 'Accepted', rejected: 'Rejected' };
+    status.textContent = labels[result.status] || result.status;
+    status.className = `applicant-status status-${result.status}`;
+    if (result.status === 'accepted' || result.status === 'rejected') actions.forEach(button => button.remove());
+    else {
+      actions.forEach(button => { button.disabled = false; });
+      const schedule = row.querySelector('[data-status="interview_scheduled"]');
+      if (schedule) {
+        schedule.textContent = 'Reschedule';
+        schedule.dataset.interviewDate = extraData.interviewDate || '';
+      }
+      if (!row.querySelector('[data-status="accepted"]')) {
+        const accept = document.createElement('button');
+        accept.className = 'button applicant-accept-button'; accept.type = 'button'; accept.dataset.reviewApplicant = ''; accept.dataset.id = applicantId; accept.dataset.status = 'accepted'; accept.textContent = 'Accept';
+        const reject = document.createElement('button');
+        reject.className = 'button applicant-reject-button'; reject.type = 'button'; reject.dataset.reviewApplicant = ''; reject.dataset.id = applicantId; reject.dataset.status = 'rejected'; reject.textContent = 'Reject';
+        row.querySelector('.applicant-actions').append(accept, reject);
+      }
+    }
+    if (requestedStatus === 'interview_scheduled') document.getElementById('applicant-interview-dialog').close();
+    message.textContent = userFacingError(result.message || 'The application was updated.', 'The application was updated.');
   } catch (error) {
     actions.forEach(button => { button.disabled = false; });
     message.textContent = userFacingError(error, 'We could not update this application. Please try again.');
   }
-});
+}

@@ -10,7 +10,7 @@
   <p class="admin-search-status" data-table-search-status role="status" aria-live="polite"></p>
   <div class="table-wrap">
     <table>
-      <thead><tr><th>Picture</th><th>Product</th><th>Description</th><th>Category</th><th>Price per kilo</th><th>Price per 25 kg sack</th><th>Action</th></tr></thead>
+      <thead><tr><th>Picture</th><th>Product</th><th>Description</th><th>Category</th><th>Price per kilo</th><th>Price per 25 kg sack</th><th>Actions</th></tr></thead>
       <tbody>
         <?php foreach ($products as $product): ?>
           <?php
@@ -27,19 +27,29 @@
             <td><?= esc($product['category']) ?></td>
             <td>&#8369;<?= esc(number_format((float) $product['price'], 2)) ?></td>
             <td>&#8369;<?= esc(number_format($sackPrice, 2)) ?></td>
-            <td><button class="button product-edit-button" type="button"
+            <td><div class="table-actions"><button class="button product-edit-button" type="button"
               data-edit-product
               data-id="<?= esc((string) $product['id'], 'attr') ?>"
               data-name="<?= esc($product['name'], 'attr') ?>"
               data-description="<?= esc($product['description'] ?? '', 'attr') ?>"
               data-price="<?= esc((string) $product['price'], 'attr') ?>"
-              data-photo="<?= esc($photoUrl, 'attr') ?>">Edit</button></td>
+              data-photo="<?= esc($photoUrl, 'attr') ?>">Edit</button><button class="button button-secondary" type="button" data-archive-record data-archive-kind="product" data-record-id="<?= (int) $product['id'] ?>" data-record-name="<?= esc($product['name'], 'attr') ?>">Delete</button></div></td>
           </tr>
         <?php endforeach; ?>
       </tbody>
     </table>
   </div>
   <p class="product-admin-message" id="product-admin-message" role="status" aria-live="polite"></p>
+  <div class="panel-title archive-section-title"><div><h2>Archived products</h2><p>Archived products are hidden from the homepage. Restore them to show them again.</p></div></div>
+  <div class="table-wrap">
+    <table><thead><tr><th>Picture</th><th>Product</th><th>Description</th><th>Category</th><th>Price per kilo</th><th>Price per 25 kg sack</th><th>Archived</th><th>Action</th></tr></thead><tbody>
+      <?php foreach (($archivedProducts ?? []) as $product): ?>
+        <?php $photo = (string) ($product['photo'] ?? ''); $photoUrl = str_starts_with($photo, 'uploads/products/') ? base_url($photo) : 'https://images.unsplash.com/' . rawurlencode($photo ?: 'photo-1586201375761-83865001e31c') . '?auto=format&fit=crop&w=160&q=70'; ?>
+        <tr><td><img class="product-admin-thumb" src="<?= esc($photoUrl, 'attr') ?>" alt="<?= esc($product['name'], 'attr') ?>"></td><td><?= esc($product['name']) ?></td><td><?= esc($product['description'] ?? '') ?></td><td><?= esc($product['category']) ?></td><td>&#8369;<?= esc(number_format((float) $product['price'], 2)) ?></td><td>&#8369;<?= esc(number_format((float) $product['price'] * 25, 2)) ?></td><td><?= esc(date('M j, Y', strtotime($product['archived_at']))) ?></td><td><button class="button" type="button" data-restore-record data-archive-kind="product" data-record-id="<?= (int) $product['id'] ?>" data-record-name="<?= esc($product['name'], 'attr') ?>">Restore</button></td></tr>
+      <?php endforeach; ?>
+      <?php if (($archivedProducts ?? []) === []): ?><tr><td colspan="8" class="applicant-empty">No archived products.</td></tr><?php endif; ?>
+    </tbody></table>
+  </div>
 </section>
 
 <dialog class="product-edit-dialog" id="product-edit-dialog" aria-labelledby="product-edit-title">

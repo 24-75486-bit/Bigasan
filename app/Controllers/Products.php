@@ -9,7 +9,7 @@ class Products extends BaseController
 {
     public function index(): ResponseInterface
     {
-        $products = model(ProductModel::class)->orderBy('id', 'ASC')->findAll();
+        $products = model(ProductModel::class)->where('archived_at', null)->orderBy('id', 'ASC')->findAll();
 
         return $this->response->setJSON($products);
     }
@@ -180,7 +180,34 @@ class Products extends BaseController
             return $this->response->setStatusCode(403)->setBody('Admin sign-in required.');
         }
         return view('admin/products', [
-            'products' => model(ProductModel::class)->orderBy('id', 'ASC')->findAll(),
+            'products' => model(ProductModel::class)->where('archived_at', null)->orderBy('id', 'ASC')->findAll(),
+            'archivedProducts' => model(ProductModel::class)->where('archived_at IS NOT NULL', null, false)->orderBy('archived_at', 'DESC')->findAll(),
         ]);
+    }
+
+    public function archive(int $id): ResponseInterface
+    {
+        if (session()->get('role') !== 'admin') return $this->response->setStatusCode(403)->setJSON(['message' => 'Admin sign-in required.']);
+        $model = model(ProductModel::class);
+        $product = $model->find($id);
+        if ($product === null) return $this->response->setStatusCode(404)->setJSON(['message' => 'Product not found.']);
+        if (! empty($product['archived_at'])) return $this->response->setStatusCode(409)->setJSON(['message' => 'This product is already archived.']);
+        if (! $model->update($id, ['archived_at' => date('Y-m-d H:i:s')])) {
+            return $this->response->setStatusCode(500)->setJSON(['message' => 'Could not archive this product. Please try again.']);
+        }
+        return $this->response->setJSON(['message' => 'Product archived. Its picture, description, and pricing are preserved.']);
+    }
+
+    public function restore(int $id): ResponseInterface
+    {
+        if (session()->get('role') !== 'admin') return $this->response->setStatusCode(403)->setJSON(['message' => 'Admin sign-in required.']);
+        $model = model(ProductModel::class);
+        $product = $model->find($id);
+        if ($product === null) return $this->response->setStatusCode(404)->setJSON(['message' => 'Product not found.']);
+        if (empty($product['archived_at'])) return $this->response->setStatusCode(409)->setJSON(['message' => 'This product is not archived.']);
+        if (! $model->update($id, ['archived_at' => null])) {
+            return $this->response->setStatusCode(500)->setJSON(['message' => 'Could not restore this product. Please try again.']);
+        }
+        return $this->response->setJSON(['message' => 'Product restored with its original picture, description, and pricing. It is visible on the homepage again.']);
     }
 }

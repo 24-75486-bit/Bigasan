@@ -5,6 +5,7 @@ namespace App\Controllers;
 use App\Models\EmployeeModel;
 use App\Models\AttendanceModel;
 use App\Models\SalaryAdvanceRequestModel;
+use App\Libraries\AttendanceService;
 use CodeIgniter\HTTP\ResponseInterface;
 use DateTimeImmutable;
 use DateTimeZone;
@@ -327,6 +328,7 @@ class SalaryAdvances extends BaseController
 
     private static function monthSummary(int $employeeId, DateTimeImmutable $now): array
     {
+        AttendanceService::closeExpiredShifts($now);
         $start = $now->format('Y-m-01');
         $today = $now->format('Y-m-d');
         $records = model(AttendanceModel::class)->where('employee_id', $employeeId)
@@ -338,8 +340,7 @@ class SalaryAdvances extends BaseController
         foreach ($records as $record) {
             if ($record['status'] !== 'present' || empty($record['time_in'])) continue;
             $presentDays++;
-            $hours = Attendance::hours($record['time_in'], $record['time_out'], $today === $record['attendance_date'] ? $now->format('Y-m-d H:i:s') : null);
-            $earned += round($hours * $rate, 2);
+            $earned += AttendanceService::earnings($record, $rate, $now);
         }
         return ['presentDays' => $presentDays, 'earned' => round($earned, 2)];
     }

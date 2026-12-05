@@ -388,6 +388,13 @@
         aria-label="Send message">&#10148;</button></form>
   </aside>
   <div class="toast" id="toast" role="status"></div>
+  <dialog class="product-edit-dialog admin-archive-dialog" id="admin-archive-confirm-dialog" aria-labelledby="admin-archive-confirm-title">
+    <div class="product-edit-form">
+      <div class="panel-title"><div><h2 id="admin-archive-confirm-title">Archive this record?</h2><p id="admin-archive-confirm-copy">This record will be moved to the archive and can be restored later.</p></div></div>
+      <p><strong id="admin-archive-confirm-name"></strong></p>
+      <div class="product-edit-actions"><button class="button button-secondary" type="button" data-cancel-archive>No, cancel</button><button class="button" type="button" id="admin-archive-confirm-yes">Yes, archive</button></div>
+    </div>
+  </dialog>
   <script src="<?= base_url('js/userErrors.js') ?>" defer></script>
   <script src="<?= base_url('js/products.js') ?>" defer></script>
   <script src="<?= base_url('js/chatController.js') ?>" defer></script>
@@ -406,6 +413,8 @@
   <script>window.adminSalaryRequestsUrl = <?= json_encode(site_url('api/admin/salary-requests')) ?>;</script>
   <script>window.adminSalaryRepaymentsUrl = <?= json_encode(site_url('api/admin/salary-repayments')) ?>;</script>
   <script>window.productsUrl = <?= json_encode(site_url('api/products')) ?>;</script>
+  <script>window.productArchiveUrl = <?= json_encode(site_url('api/admin/products')) ?>;</script>
+  <script>window.employeeArchiveUrl = <?= json_encode(site_url('api/admin/employees')) ?>;</script>
   <script>window.productsAssetBase = <?= json_encode(base_url()) ?>;</script>
   <script>window.applicantsUrl = <?= json_encode(site_url('api/applicants')) ?>;</script>
   <script>window.applicantAdminUrl = <?= json_encode(site_url('api/admin/applicants')) ?>;</script>
@@ -415,6 +424,7 @@
   <script src="<?= base_url('js/adminProducts.js') ?>" defer></script>
   <script src="<?= base_url('js/adminApplicants.js') ?>" defer></script>
   <script src="<?= base_url('js/adminAttendance.js') ?>" defer></script>
+  <script src="<?= base_url('js/adminArchives.js') ?>" defer></script>
   <script src="<?= base_url('js/adminAttendanceCalendar.js') ?>" defer></script>
   <script src="<?= base_url('js/adminSalary.js') ?>" defer></script>
   <script src="<?= base_url('js/appController.js') ?>" defer></script>

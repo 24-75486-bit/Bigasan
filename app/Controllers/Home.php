@@ -7,6 +7,7 @@ use App\Models\AttendanceModel;
 use App\Models\EmployeeModel;
 use App\Models\SalaryAdvanceRequestModel;
 use App\Models\UserModel;
+use App\Libraries\AttendanceService;
 use DateTimeImmutable;
 use DateTimeZone;
 
@@ -33,6 +34,9 @@ class Home extends BaseController
 
         if (! in_array($module, $allowedModules, true)) {
             throw \CodeIgniter\Exceptions\PageNotFoundException::forPageNotFound();
+        }
+        if (in_array($module, ['dashboard', 'employees', 'attendance'], true)) {
+            AttendanceService::closeExpiredShifts(new DateTimeImmutable('now', new DateTimeZone('Asia/Manila')));
         }
 
         $data = [];
@@ -72,7 +76,7 @@ class Home extends BaseController
 
                     if ($record !== null && $record['status'] === 'present' && ! empty($record['time_in'])) {
                         $status = 'present';
-                        $hours = Attendance::hours($record['time_in'], $record['time_out'], $date === $today ? $now->format('Y-m-d H:i:s') : null);
+                        $hours = AttendanceService::hours($record, $now);
                     } elseif ($record !== null) {
                         $status = 'absent';
                         $hours = 0.0;
@@ -92,7 +96,7 @@ class Home extends BaseController
                         'timeIn' => ! empty($record['time_in']) ? date('g:i A', strtotime($record['time_in'])) : '',
                         'timeOut' => ! empty($record['time_out']) ? date('g:i A', strtotime($record['time_out'])) : '',
                         'hours' => round($hours, 2),
-                        'pay' => round($hours * $rate, 2),
+                        'pay' => $record !== null ? AttendanceService::earnings($record, $rate, $now) : 0.0,
                     ];
                 }
                 $presentCount = count(array_filter($dailyRows, static fn (array $row): bool => $row['status'] === 'present'));
@@ -164,8 +168,8 @@ class Home extends BaseController
                 if (isset($employeeById[$employeeId]) && (empty($employeeById[$employeeId]['hire_date']) || $employeeById[$employeeId]['hire_date'] <= $date)) {
                     $attendanceByDate[$date] = ($attendanceByDate[$date] ?? 0) + 1;
                 }
-                $hours = Attendance::hours($record['time_in'], $record['time_out'], $date === $today ? $now->format('Y-m-d H:i:s') : null);
-                $gross = round($hours * (float) ($payEmployeeById[$employeeId]['hourly_rate'] ?? 60), 2);
+                $hours = AttendanceService::hours($record, $now);
+                $gross = AttendanceService::earnings($record, (float) ($payEmployeeById[$employeeId]['hourly_rate'] ?? 60), $now);
                 $grossByDate[$date] = ($grossByDate[$date] ?? 0.0) + $gross;
                 $monthKey = substr($date, 0, 7);
                 if (array_key_exists($monthKey, $grossByMonth)) $grossByMonth[$monthKey] += $gross;
@@ -290,6 +294,7 @@ class Home extends BaseController
             $today = $now->format('Y-m-d');
             $clock = $now->format('H:i:s');
             $data['employees'] = model(EmployeeModel::class)->where('status', 'active')->orderBy('full_name')->findAll();
+            $data['archivedEmployees'] = model(EmployeeModel::class)->where('status', 'archived')->where('archived_at IS NOT NULL', null, false)->orderBy('archived_at', 'DESC')->findAll();
             $todayRecords = model(AttendanceModel::class)->where('attendance_date', $today)->findAll();
             $data['attendanceByEmployee'] = [];
             foreach ($todayRecords as $record) {
@@ -311,8 +316,8 @@ class Home extends BaseController
                 foreach ($monthRecords as $record) {
                     $employeeId = (int) $record['employee_id'];
                     if (empty($record['time_in']) || ! isset($data['attendanceSummary'][$employeeId])) continue;
-                    $hours = Attendance::hours($record['time_in'], $record['time_out'], $today === $record['attendance_date'] ? $now->format('Y-m-d H:i:s') : null);
-                    $pay = round($hours * ($rateByEmployee[$employeeId] ?? 60), 2);
+                    $hours = AttendanceService::hours($record, $now);
+                    $pay = AttendanceService::earnings($record, $rateByEmployee[$employeeId] ?? 60, $now);
                     $data['attendanceSummary'][$employeeId]['monthHours'] += $hours;
                     $data['attendanceSummary'][$employeeId]['monthPay'] += $pay;
                     if ($today === $record['attendance_date']) {
@@ -376,6 +381,9 @@ class Home extends BaseController
 
         $employee = SalaryAdvances::currentEmployee();
         $now = new DateTimeImmutable('now', new DateTimeZone('Asia/Manila'));
+        if ($employee !== null && in_array($module, ['attendance', 'salary', 'overview'], true)) {
+            AttendanceService::closeExpiredShifts($now);
+        }
         $data = ['todayLabel' => $now->format('l, F j, Y'), 'todayDate' => $now->format('Y-m-d')];
         if ($employee !== null && in_array($module, ['attendance', 'salary', 'overview'], true)) {
             $data['employee'] = $employee;
@@ -383,28 +391,39 @@ class Home extends BaseController
             $data['todayRecord'] = model(AttendanceModel::class)
                 ->where('employee_id', $employee['id'])->where('attendance_date', $today)->first();
             $currentMonthStart = $now->format('Y-m-01');
-            $currentMonthRecords = model(AttendanceModel::class)
-                ->where('employee_id', $employee['id'])->where('attendance_date >=', $currentMonthStart)
-                ->where('attendance_date <=', $today)->orderBy('attendance_date', 'DESC')->findAll();
+            $attendanceHistory = model(AttendanceModel::class)
+                ->where('employee_id', $employee['id'])->where('attendance_date <=', $today)
+                ->orderBy('attendance_date', 'DESC')->findAll();
             $data['monthHours'] = 0.0;
             $data['monthEarnings'] = 0.0;
-            $data['presentDays'] = count(array_filter($currentMonthRecords, static fn (array $record): bool => $record['status'] === 'present' && ! empty($record['time_in'])));
+            $data['presentDays'] = 0;
             $rate = (float) ($employee['hourly_rate'] ?? 60);
-            foreach ($currentMonthRecords as &$record) {
-                $hours = Attendance::hours($record['time_in'], $record['time_out'], $today === $record['attendance_date'] ? $now->format('Y-m-d H:i:s') : null);
+            foreach ($attendanceHistory as &$record) {
+                $hours = AttendanceService::hours($record, $now);
                 $record['hours_worked'] = $hours;
-                $record['daily_earnings'] = round($hours * $rate, 2);
-                $data['monthHours'] += $hours;
-                $data['monthEarnings'] += $record['daily_earnings'];
+                $record['daily_earnings'] = AttendanceService::earnings($record, $rate, $now);
+                if ($record['attendance_date'] >= $currentMonthStart) {
+                    if ($record['status'] === 'present' && ! empty($record['time_in'])) $data['presentDays']++;
+                    $data['monthHours'] += $hours;
+                    $data['monthEarnings'] += $record['daily_earnings'];
+                }
             }
             unset($record);
-            $data['attendanceRecords'] = $currentMonthRecords;
+            $data['attendanceRecords'] = $attendanceHistory;
+            $data['monthAttendanceRecords'] = array_values(array_filter(
+                $attendanceHistory,
+                static fn (array $record): bool => $record['attendance_date'] >= $currentMonthStart,
+            ));
+            $data['monthAttendanceRecords'] = array_values(array_filter(
+                $attendanceHistory,
+                static fn (array $record): bool => $record['attendance_date'] >= $currentMonthStart,
+            ));
             $data['monthHours'] = round($data['monthHours'], 2);
             $data['monthEarnings'] = round($data['monthEarnings'], 2);
             $data['hourlyRate'] = $rate;
             $data['todayHours'] = 0.0;
             if ($data['todayRecord'] !== null) {
-                $data['todayHours'] = Attendance::hours($data['todayRecord']['time_in'], $data['todayRecord']['time_out'], $now->format('Y-m-d H:i:s'));
+                $data['todayHours'] = AttendanceService::hours($data['todayRecord'], $now);
             }
             $data['todayEarnings'] = round($data['todayHours'] * $rate, 2);
             $monthRepayments = db_connect()->table('salary_advance_repayments')->select('COALESCE(SUM(amount), 0) AS total', false)

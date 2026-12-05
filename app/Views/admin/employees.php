@@ -21,6 +21,7 @@
           <td class="employee-time-actions">
             <button class="button employee-clock-button" type="button" data-employee-clock data-action="time_in" data-id="<?= esc((string) $employee['id'], 'attr') ?>" <?= ! empty($attendance['time_in']) || empty($canTimeIn) ? 'disabled' : '' ?>>Time in</button>
             <button class="button employee-clock-button button-secondary" type="button" data-employee-clock data-action="time_out" data-id="<?= esc((string) $employee['id'], 'attr') ?>" <?= empty($attendance['time_in']) || ! empty($attendance['time_out']) || empty($canTimeOut) ? 'disabled' : '' ?>>Time out</button>
+            <button class="button button-secondary" type="button" data-archive-record data-archive-kind="employee" data-record-id="<?= (int) $employee['id'] ?>" data-record-name="<?= esc($employee['full_name'], 'attr') ?>">Delete</button>
           </td>
         </tr>
       <?php endforeach; ?>
@@ -28,4 +29,11 @@
     </tbody>
   </table></div>
   <p class="employee-clock-message" id="employee-clock-message" role="status" aria-live="polite"></p>
+  <div class="panel-title archive-section-title"><div><h2>Archived employees</h2><p>Restore a record to reactivate the employee's original profile and linked login.</p></div></div>
+  <div class="table-wrap"><table><thead><tr><th>Name</th><th>Position</th><th>Email</th><th>Address</th><th>Employee code</th><th>Archived</th><th>Action</th></tr></thead><tbody>
+    <?php foreach (($archivedEmployees ?? []) as $employee): ?>
+      <tr><td><?= esc($employee['full_name']) ?></td><td><?= esc($employee['position']) ?></td><td><?= esc($employee['email'] ?? '—') ?></td><td><?= esc($employee['address'] ?? '—') ?></td><td><?= esc($employee['employee_code']) ?></td><td><?= esc(! empty($employee['archived_at']) ? date('M j, Y', strtotime($employee['archived_at'])) : '—') ?></td><td><button class="button" type="button" data-restore-record data-archive-kind="employee" data-record-id="<?= (int) $employee['id'] ?>" data-record-name="<?= esc($employee['full_name'], 'attr') ?>">Restore</button></td></tr>
+    <?php endforeach; ?>
+    <?php if (($archivedEmployees ?? []) === []): ?><tr><td colspan="7" class="applicant-empty">No archived employees.</td></tr><?php endif; ?>
+  </tbody></table></div>
 </section>

@@ -13,7 +13,7 @@
             <td><span class="applicant-address-cell" title="<?= esc((string) ($applicant['address'] ?? ''), 'attr') ?>"><?= esc((string) ($applicant['address'] ?? '—')) ?></span></td>
             <td><?= esc($applicant['position']) ?></td>
             <td><?= esc(date('M j, Y', strtotime($applicant['submitted_at']))) ?></td>
-            <td><span class="applicant-status status-<?= esc($applicant['status'], 'attr') ?>" data-applicant-status-label><?= esc($applicant['status'] === 'for_review' ? 'For review' : ucfirst($applicant['status'])) ?></span></td>
+            <td><span class="applicant-status status-<?= esc($applicant['status'], 'attr') ?>" data-applicant-status-label><?= esc(match ($applicant['status']) { 'for_review' => 'For review', 'interview_scheduled' => 'Interview scheduled', default => ucfirst($applicant['status']) }) ?><?php if (! empty($applicant['interview_date'])): ?><small class="applicant-interview-date"><?= esc(date('M j, Y', strtotime($applicant['interview_date']))) ?></small><?php endif; ?></span></td>
             <td class="applicant-actions">
               <button class="button applicant-view-button" type="button" data-view-applicant
                 data-name="<?= esc($applicant['full_name'], 'attr') ?>"
@@ -25,8 +25,12 @@
                 data-position="<?= esc($applicant['position'], 'attr') ?>"
                 data-submitted="<?= esc(date('M j, Y', strtotime($applicant['submitted_at'])), 'attr') ?>"
                 data-status="<?= esc($applicant['status'], 'attr') ?>"
+                data-interview-date="<?= esc((string) ($applicant['interview_date'] ?? ''), 'attr') ?>"
                 data-photo="<?= esc((string) $applicant['photo_url'], 'attr') ?>">View</button>
-              <?php if ($applicant['status'] === 'for_review'): ?>
+              <?php if (in_array($applicant['status'], ['for_review', 'interview_scheduled'], true)): ?>
+                <button class="button applicant-schedule-button" type="button" data-review-applicant data-id="<?= esc((string) $applicant['id'], 'attr') ?>" data-status="interview_scheduled" data-interview-date="<?= esc((string) ($applicant['interview_date'] ?? ''), 'attr') ?>"><?= $applicant['status'] === 'interview_scheduled' ? 'Reschedule' : 'Set interview' ?></button>
+              <?php endif; ?>
+              <?php if ($applicant['status'] === 'interview_scheduled'): ?>
                 <button class="button applicant-accept-button" type="button" data-review-applicant data-id="<?= esc((string) $applicant['id'], 'attr') ?>" data-status="accepted">Accept</button>
                 <button class="button applicant-reject-button" type="button" data-review-applicant data-id="<?= esc((string) $applicant['id'], 'attr') ?>" data-status="rejected">Reject</button>
               <?php endif; ?>
@@ -53,7 +57,18 @@
       <div><dt>Address</dt><dd id="applicant-detail-address"></dd></div>
       <div><dt>Position</dt><dd id="applicant-detail-position"></dd></div>
       <div><dt>Date applied</dt><dd id="applicant-detail-submitted"></dd></div>
+      <div><dt>Interview date</dt><dd id="applicant-detail-interview"></dd></div>
       <div><dt>Status</dt><dd id="applicant-detail-status"></dd></div>
     </dl>
   </div>
+</dialog>
+
+<dialog class="applicant-details-dialog applicant-interview-dialog" id="applicant-interview-dialog" aria-labelledby="applicant-interview-title">
+  <form class="applicant-details-content" id="applicant-interview-form">
+    <div class="panel-title"><div><h2 id="applicant-interview-title">Schedule an interview</h2><p>The applicant will receive an email with the interview date and store address.</p></div><button class="icon-button" type="button" data-close-interview aria-label="Close">&#215;</button></div>
+    <label class="applicant-interview-field" for="applicant-interview-date">Interview date</label>
+    <input id="applicant-interview-date" name="interviewDate" type="date" required>
+    <p class="applicant-interview-help">Address: Jun Ignacio, Brgy 2, Lian, Batangas</p>
+    <div class="applicant-interview-actions"><button class="button button-secondary" type="button" data-close-interview>Cancel</button><button class="button" type="submit">Save and email</button></div>
+  </form>
 </dialog>

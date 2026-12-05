@@ -2642,6 +2642,52 @@ footer.site-footer small {
     color: #b7463d
 }
 
+.applicant-status.status-interview_scheduled {
+  background: #e9f5e9;
+  color: #267447;
+}
+
+.applicant-interview-date {
+  display: block;
+  margin-top: 3px;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.applicant-interview-dialog .applicant-details-content {
+  display: grid;
+  gap: 12px;
+}
+
+.applicant-interview-field {
+  color: #244a36;
+  font-weight: 700;
+}
+
+#applicant-interview-date {
+  width: 100%;
+  min-height: 46px;
+  padding: 10px 12px;
+  border: 1px solid #d8e5d8;
+  border-radius: 9px;
+  background: #f7faf5;
+  color: #18372c;
+  font: inherit;
+}
+
+.applicant-interview-help {
+  margin: 0;
+  color: #66786d;
+  font-size: 13px;
+}
+
+.applicant-interview-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 8px;
+}
+
 .applicant-empty,
 .applicant-admin-message {
     color: var(--muted);
@@ -3224,8 +3270,11 @@ footer.site-footer small {
 }
 
 .employee-time-actions {
-    min-width: 190px;
+    min-width: 270px;
     white-space: nowrap;
+    display: flex;
+    align-items: center;
+    gap: 5px;
 }
 
 .employee-clock-button {

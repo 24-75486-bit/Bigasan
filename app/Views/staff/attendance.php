@@ -22,7 +22,7 @@
   </article>
 </div>
 <article class="panel staff-detail-panel">
-  <div class="panel-title"><div><h2>Daily attendance records</h2><p>Hours are calculated from time in and time out at &#8369;<?= number_format((float) ($hourlyRate ?? 60), 2) ?> per hour.</p></div></div>
+  <div class="panel-title"><div><h2>Daily attendance records</h2><p>All saved attendance dates are shown, newest first. Hours and pay use your recorded time in/out at &#8369;<?= number_format((float) ($hourlyRate ?? 60), 2) ?> per hour.</p></div></div>
   <div class="table-wrap"><table><thead><tr><th>Date</th><th>Time in</th><th>Time out</th><th>Hours worked</th><th>Computed pay</th><th>Status</th></tr></thead><tbody>
     <?php foreach (($attendanceRecords ?? []) as $record): ?>
       <tr><td><?= esc(date('M j, Y', strtotime($record['attendance_date']))) ?><?= $record['attendance_date'] === ($todayDate ?? '') ? ' (Today)' : '' ?></td><td><?= esc(! empty($record['time_in']) ? date('g:i A', strtotime($record['time_in'])) : '—') ?></td><td><?= esc(! empty($record['time_out']) ? date('g:i A', strtotime($record['time_out'])) : '—') ?></td><td><?= number_format((float) ($record['hours_worked'] ?? 0), 2) ?></td><td>&#8369;<?= number_format((float) ($record['daily_earnings'] ?? 0), 2) ?></td><td><?= esc(ucfirst($record['status'])) ?></td></tr>

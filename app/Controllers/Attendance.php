@@ -4,6 +4,7 @@ namespace App\Controllers;
 
 use App\Models\AttendanceModel;
 use App\Models\EmployeeModel;
+use App\Libraries\AttendanceService;
 use CodeIgniter\HTTP\ResponseInterface;
 use DateTimeImmutable;
 use DateTimeZone;
@@ -30,6 +31,7 @@ class Attendance extends BaseController
         }
 
         $now = new DateTimeImmutable('now', new DateTimeZone(self::TZ));
+        AttendanceService::closeExpiredShifts($now);
         $today = $now->format('Y-m-d');
         $clock = $now->format('H:i:s');
         $records = model(AttendanceModel::class);
@@ -43,15 +45,31 @@ class Attendance extends BaseController
                 return $this->response->setStatusCode(409)->setJSON(['message' => 'This employee already timed in today.']);
             }
             if ($record === null) {
-                $records->insert(['employee_id' => $employeeId, 'attendance_date' => $today, 'time_in' => $clock, 'status' => 'present']);
+                try {
+                    $saved = $records->insert(['employee_id' => $employeeId, 'attendance_date' => $today, 'time_in' => $clock, 'status' => 'present']);
+                } catch (\Throwable $error) {
+                    log_message('error', 'Time in could not be saved for employee {id}: {error}', ['id' => $employeeId, 'error' => $error->getMessage()]);
+                    $saved = false;
+                }
             } else {
-                $records->update($record['id'], ['time_in' => $clock, 'status' => 'present']);
+                try {
+                    $saved = $records->update($record['id'], ['time_in' => $clock, 'status' => 'present']);
+                } catch (\Throwable $error) {
+                    log_message('error', 'Time in could not be updated for employee {id}: {error}', ['id' => $employeeId, 'error' => $error->getMessage()]);
+                    $saved = false;
+                }
+            }
+            if (! $saved) {
+                return $this->response->setStatusCode(500)->setJSON(['message' => 'We could not save the time-in record. Please try again.']);
             }
             return $this->response->setJSON(['message' => 'Time in recorded.', 'time' => $now->format('g:i A')]);
         }
 
         if ($clock >= self::SHIFT_END) {
-            return $this->response->setStatusCode(422)->setJSON(['message' => 'Time out is available after time in and before 7:00 PM Manila time.']);
+            if ($record !== null && ($record['time_out'] ?? null) === self::SHIFT_END) {
+                return $this->response->setJSON(['message' => 'The shift was automatically closed at 7:00 PM.', 'time' => '7:00 PM']);
+            }
+            return $this->response->setStatusCode(422)->setJSON(['message' => 'Time out closes automatically at 7:00 PM Manila time.']);
         }
         if ($record === null || empty($record['time_in'])) {
             return $this->response->setStatusCode(409)->setJSON(['message' => 'Record a time in before timing out.']);
@@ -59,25 +77,22 @@ class Attendance extends BaseController
         if (! empty($record['time_out'])) {
             return $this->response->setStatusCode(409)->setJSON(['message' => 'This employee already timed out today.']);
         }
-        $records->update($record['id'], ['time_out' => $clock]);
-        return $this->response->setJSON(['message' => 'Time out recorded.', 'time' => $now->format('g:i A')]);
-    }
-
-    public static function hours(?string $timeIn, ?string $timeOut, ?string $today = null): float
-    {
-        if (empty($timeIn)) return 0.0;
-        if (empty($timeOut) && $today !== null) {
-            $zone = new DateTimeZone(self::TZ);
-            $now = new DateTimeImmutable($today, $zone);
-            $workDate = $now->format('Y-m-d');
-            $start = (new DateTimeImmutable($workDate . ' ' . $timeIn, $zone))->getTimestamp();
-            $shiftEnd = (new DateTimeImmutable($workDate . ' ' . self::SHIFT_END, $zone))->getTimestamp();
-            $end = min($now->getTimestamp(), $shiftEnd);
-        } else {
-            $start = strtotime($timeIn);
-            $end = ! empty($timeOut) ? strtotime($timeOut) : false;
+        try {
+            $saved = $records->update($record['id'], ['time_out' => $clock]);
+        } catch (\Throwable $error) {
+            log_message('error', 'Time out could not be saved for employee {id}: {error}', ['id' => $employeeId, 'error' => $error->getMessage()]);
+            $saved = false;
         }
-        if ($start === false || $end === false || $end <= $start) return 0.0;
-        return round(($end - $start) / 3600, 2);
+        if (! $saved) {
+            return $this->response->setStatusCode(500)->setJSON(['message' => 'We could not save the time-out record. Please try again.']);
+        }
+
+        $savedRecord = model(AttendanceModel::class)->find((int) $record['id']);
+        return $this->response->setJSON([
+            'message' => 'Time out recorded.',
+            'time' => $now->format('g:i A'),
+            'hours' => $savedRecord['hours_worked'] ?? 0,
+            'earnings' => $savedRecord['daily_earnings'] ?? 0,
+        ]);
     }
 }

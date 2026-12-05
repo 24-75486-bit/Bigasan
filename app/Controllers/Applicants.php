@@ -152,12 +152,63 @@ class Applicants extends BaseController
 
         $data = $this->request->getJSON(true);
         $status = is_array($data) ? ($data['status'] ?? '') : '';
-        if (! in_array($status, ['accepted', 'rejected'], true)) {
-            return $this->response->setStatusCode(422)->setJSON(['message' => 'Choose accepted or rejected.']);
+        if ($status === 'interview_scheduled') {
+            if (! in_array($applicant['status'], ['for_review', 'interview_scheduled'], true)) {
+                return $this->response->setStatusCode(409)->setJSON(['message' => 'Only applications awaiting an interview can be scheduled.']);
+            }
+            $dateValue = trim((string) ($data['interviewDate'] ?? ''));
+            $interviewDate = DateTimeImmutable::createFromFormat('!Y-m-d', $dateValue, new DateTimeZone('Asia/Manila'));
+            $dateErrors = DateTimeImmutable::getLastErrors();
+            if ($interviewDate === false || ($dateErrors !== false && ($dateErrors['warning_count'] > 0 || $dateErrors['error_count'] > 0)) || $interviewDate->format('Y-m-d') !== $dateValue) {
+                return $this->response->setStatusCode(422)->setJSON(['message' => 'Choose a valid interview date.']);
+            }
+            $today = new DateTimeImmutable('today', new DateTimeZone('Asia/Manila'));
+            if ($interviewDate < $today) {
+                return $this->response->setStatusCode(422)->setJSON(['message' => 'Interview date must be today or a future date.']);
+            }
+            $mailerConfig = $this->hiringMailerConfig();
+            if ($mailerConfig === null) {
+                return $this->response->setStatusCode(503)->setJSON(['message' => 'Interview notifications are unavailable. Contact the system administrator before scheduling.']);
+            }
+            $mailer = service('email', $mailerConfig, false);
+            $mailer->setFrom($mailerConfig['fromEmail'], $mailerConfig['fromName']);
+            $mailer->setTo($applicant['email']);
+            $mailer->setSubject('Interview invitation - Jun\'s Bebot Bigasan');
+            $mailer->setMailType('html');
+            $mailer->setMessage(view('emails/interview_invitation', [
+                'name' => $applicant['full_name'],
+                'position' => $applicant['position'],
+                'interviewDate' => $interviewDate->format('l, F j, Y'),
+                'storeAddress' => 'Jun Ignacio, Brgy 2, Lian, Batangas',
+                'storeName' => "Jun's Bebot Bigasan around Plaza",
+            ]));
+            if (! $mailer->send()) {
+                log_message('error', 'Interview invitation could not be sent for applicant {id}; SMTP details withheld.', ['id' => $id]);
+                return $this->response->setStatusCode(503)->setJSON(['message' => 'We could not email the interview details. Check the email settings and try again.']);
+            }
+            if (! $applicantModel->update($id, [
+                'status' => 'interview_scheduled',
+                'interview_date' => $dateValue,
+            ])) {
+                log_message('error', 'Interview date email sent but applicant {id} could not be updated.', ['id' => $id]);
+                return $this->response->setStatusCode(500)->setJSON(['message' => 'The interview email was sent, but the application could not be updated. Refresh the page and check its status.']);
+            }
+            return $this->response->setJSON([
+                'message' => 'Interview scheduled and details emailed to the applicant.',
+                'status' => 'interview_scheduled',
+                'interviewDate' => $interviewDate->format('M j, Y'),
+            ]);
         }
 
-        if ($applicant['status'] !== 'for_review') {
-            return $this->response->setStatusCode(409)->setJSON(['message' => 'This application has already been reviewed.']);
+        if (! in_array($status, ['accepted', 'rejected'], true)) {
+            return $this->response->setStatusCode(422)->setJSON(['message' => 'Schedule an interview before accepting or rejecting this application.']);
+        }
+        if ($applicant['status'] !== 'interview_scheduled') {
+            return $this->response->setStatusCode(409)->setJSON(['message' => 'Schedule and complete the interview before making a final decision.']);
+        }
+        $today = new DateTimeImmutable('today', new DateTimeZone('Asia/Manila'));
+        if (empty($applicant['interview_date']) || new DateTimeImmutable($applicant['interview_date'], new DateTimeZone('Asia/Manila')) > $today) {
+            return $this->response->setStatusCode(409)->setJSON(['message' => 'The interview date has not arrived yet. Make the final decision after the scheduled interview.']);
         }
 
         $now = new DateTimeImmutable('now', new DateTimeZone('Asia/Manila'));
