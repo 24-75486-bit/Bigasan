@@ -56,18 +56,21 @@ document.getElementById('applicant-interview-form')?.addEventListener('submit', 
   const dialog = document.getElementById('applicant-interview-dialog');
   const date = document.getElementById('applicant-interview-date');
   const button = event.currentTarget.querySelector('[type="submit"]');
-  button.disabled = true;
   await submitApplicantAction(dialog.dataset.applicantId, 'interview_scheduled', { interviewDate: date.value }, button);
-  button.disabled = false;
 });
 
-async function submitApplicantAction(applicantId, requestedStatus, extraData) {
+async function submitApplicantAction(applicantId, requestedStatus, extraData, trigger) {
   const row = document.querySelector(`[data-applicant-row="${CSS.escape(applicantId)}"]`);
   if (!row) return;
+  const originalLabel = trigger?.textContent || '';
   const actions = row.querySelectorAll('[data-review-applicant]');
   actions.forEach(button => { button.disabled = true; });
+  if (trigger) {
+    trigger.disabled = true;
+    trigger.textContent = 'Please wait...';
+  }
   const message = document.getElementById('applicant-admin-message');
-  message.textContent = '';
+  message.textContent = 'Please wait while we update this application...';
 
   try {
     const response = await fetch(`${window.applicantAdminUrl}/${applicantId}/status`, {
@@ -103,5 +106,10 @@ async function submitApplicantAction(applicantId, requestedStatus, extraData) {
   } catch (error) {
     actions.forEach(button => { button.disabled = false; });
     message.textContent = userFacingError(error, 'We could not update this application. Please try again.');
+  } finally {
+    if (trigger?.isConnected) {
+      trigger.disabled = false;
+      trigger.textContent = originalLabel;
+    }
   }
 }

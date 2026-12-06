@@ -210,6 +210,58 @@ a {
     display: block
 }
 
+html.route-restoring .page {
+    display: none !important;
+}
+
+.route-loading {
+    display: none;
+}
+
+html.route-restoring .route-loading {
+    position: fixed;
+    inset: 0;
+    z-index: 9999;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    background: #f4f8f2;
+    color: #244a36;
+    text-align: center;
+}
+
+.route-loading > span:last-child {
+    color: #718176;
+    font-size: 14px;
+}
+
+.route-loading-spinner,
+.module-loading-spinner {
+    width: 34px;
+    height: 34px;
+    border: 3px solid #dcebdd;
+    border-top-color: #168452;
+    border-radius: 50%;
+    animation: integrain-spin .8s linear infinite;
+}
+
+.module-loading {
+    min-height: 260px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    color: var(--muted);
+    font-size: 14px;
+}
+
+@keyframes integrain-spin {
+    to { transform: rotate(360deg); }
+}
+
 /* Keep in-page destinations visible below the sticky navigation. */
 #products,
 #apply {
@@ -450,6 +502,17 @@ body.portal-view .portal-content {
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: 18px
+}
+
+.product-empty-message {
+    grid-column: 1 / -1;
+    margin: 0;
+    padding: 18px;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: var(--surface, #fff);
+    color: var(--muted);
+    text-align: center;
 }
 
 .product-card {
@@ -2786,6 +2849,102 @@ footer.site-footer small {
 .product-edit-dialog::backdrop {
     background: #10271dcc;
     backdrop-filter: blur(2px)
+}
+
+.welcome-dialog {
+    width: min(560px, calc(100% - 32px));
+    max-width: 560px;
+    padding: 0;
+    overflow: visible;
+    border: 1px solid #dcebdd;
+    border-radius: 20px;
+    background: #fff;
+    color: var(--ink);
+    box-shadow: 0 24px 80px #14291f38;
+}
+
+.welcome-dialog::backdrop {
+    background: #10271da8;
+    backdrop-filter: blur(3px);
+}
+
+.welcome-card {
+    position: relative;
+    min-height: 340px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 52px 44px 46px;
+    border-radius: inherit;
+    background: linear-gradient(145deg, #f1f8ef 0%, #fff 72%);
+    text-align: center;
+}
+
+.welcome-close {
+    position: absolute;
+    top: 12px;
+    right: 14px;
+    width: 36px;
+    height: 36px;
+    border: 0;
+    border-radius: 50%;
+    background: #e7f2e5;
+    color: #32694b;
+    font-size: 25px;
+    line-height: 1;
+    cursor: pointer;
+}
+
+.welcome-mark {
+    display: grid;
+    width: 66px;
+    height: 66px;
+    margin: 0 auto 19px;
+    place-items: center;
+    border-radius: 16px;
+    background: #168452;
+    color: #fff;
+    font-size: 30px;
+}
+
+.welcome-eyebrow {
+    margin: 0 0 8px;
+    color: #168452;
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: .12em;
+}
+
+.welcome-card h2 {
+    margin: 0;
+    color: #193c2c;
+    font-size: clamp(32px, 6vw, 42px);
+}
+
+.welcome-name {
+    margin: 10px 0 0;
+    color: #168452;
+    font-size: 25px;
+    font-weight: 800;
+}
+
+.welcome-copy {
+    margin: 16px 0 0;
+    color: #68796e;
+    font-size: 16px;
+    line-height: 1.6;
+}
+
+@media (max-width: 480px) {
+    .welcome-dialog {
+        width: calc(100% - 24px);
+    }
+
+    .welcome-card {
+        min-height: 300px;
+        padding: 46px 24px 34px;
+    }
 }
 
 .product-edit-form {

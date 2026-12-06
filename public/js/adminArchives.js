@@ -35,7 +35,14 @@ async function changeArchiveState(button, operation) {
   const id = button.dataset.recordId;
   const baseUrl = kind === 'employee' ? window.employeeArchiveUrl : window.productArchiveUrl;
   const message = document.getElementById(kind === 'employee' ? 'employee-clock-message' : 'product-admin-message');
+  const buttonLabel = button.textContent;
   button.disabled = true;
+  button.textContent = 'Please wait...';
+  const confirmButton = document.getElementById('admin-archive-confirm-yes');
+  if (operation === 'archive' && confirmButton) {
+    confirmButton.disabled = true;
+    confirmButton.textContent = 'Please wait...';
+  }
   try {
     const response = await fetch(`${baseUrl}/${id}/${operation}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
     const result = await readUserResponse(response, `We could not ${operation} this ${kind}. Please try again.`);
@@ -48,6 +55,11 @@ async function changeArchiveState(button, operation) {
     if (updatedMessage) updatedMessage.textContent = userFacingError(result.message, `The ${kind} was ${operation === 'archive' ? 'archived' : 'restored'}.`);
   } catch (error) {
     button.disabled = false;
+    button.textContent = buttonLabel;
+    if (confirmButton) {
+      confirmButton.disabled = false;
+      confirmButton.textContent = 'Yes, archive';
+    }
     document.getElementById('admin-archive-confirm-dialog')?.close();
     pendingArchiveButton = null;
     if (message) message.textContent = userFacingError(error, `We could not ${operation} this ${kind}. Please try again.`);

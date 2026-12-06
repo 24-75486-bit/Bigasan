@@ -5,16 +5,24 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#07583b">
+  <script>
+    if (/^#(?:admin|staff)\//.test(window.location.hash)) document.documentElement.classList.add('route-restoring');
+  </script>
   <title>Integrain | Jun &amp; Bebot’s Rice Retailer</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link
     href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Playfair+Display:wght@600;700&display=swap"
     rel="stylesheet">
-  <link rel="stylesheet" href="<?= base_url('css/styles.css') ?>">
+  <link rel="stylesheet" href="<?= base_url('css/styles.css?v=welcome-2') ?>">
 </head>
 
 <body class="home-view">
+  <div class="route-loading" id="route-loading" role="status" aria-live="polite">
+    <span class="route-loading-spinner" aria-hidden="true"></span>
+    <strong>Restoring your page</strong>
+    <span>Please wait while your section loads.</span>
+  </div>
 
   <svg class="icon-library" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
     <symbol id="icon-dashboard" viewBox="0 0 24 24">
@@ -313,6 +321,17 @@
       </div>
     </dialog>
 
+    <dialog class="welcome-dialog" id="welcome-dialog" aria-labelledby="welcome-title">
+      <div class="welcome-card">
+        <button class="welcome-close" type="button" data-close-welcome aria-label="Close welcome message">&times;</button>
+        <span class="welcome-mark" aria-hidden="true">&#10022;</span>
+        <p class="welcome-eyebrow" id="welcome-role">PORTAL</p>
+        <h2 id="welcome-title">Welcome!</h2>
+        <p class="welcome-name" id="welcome-name"></p>
+        <p class="welcome-copy">You are signed in and ready to continue.</p>
+      </div>
+    </dialog>
+
     <section class="page" id="products-page" data-view="products">
       <div class="inner-page"><span class="eyebrow">Fresh from our store</span>
         <h1>Find your family’s favorite</h1>
@@ -396,7 +415,7 @@
     </div>
   </dialog>
   <script src="<?= base_url('js/userErrors.js') ?>" defer></script>
-  <script src="<?= base_url('js/products.js') ?>" defer></script>
+  <script src="<?= base_url('js/products.js?v=auto-refresh-1') ?>" defer></script>
   <script src="<?= base_url('js/chatController.js') ?>" defer></script>
   <script>window.adminViewsUrl = <?= json_encode(site_url('admin/views')) ?>;</script>
   <script>window.authLoginUrl = <?= json_encode(site_url('api/auth/login')) ?>;</script>
@@ -418,7 +437,7 @@
   <script>window.productsAssetBase = <?= json_encode(base_url()) ?>;</script>
   <script>window.applicantsUrl = <?= json_encode(site_url('api/applicants')) ?>;</script>
   <script>window.applicantAdminUrl = <?= json_encode(site_url('api/admin/applicants')) ?>;</script>
-  <script src="<?= base_url('js/adminController.js') ?>" defer></script>
+  <script src="<?= base_url('js/adminController.js?v=auto-refresh-1') ?>" defer></script>
   <script src="<?= base_url('js/adminDashboard.js') ?>" defer></script>
   <script src="<?= base_url('js/adminTableSearch.js') ?>" defer></script>
   <script src="<?= base_url('js/adminProducts.js') ?>" defer></script>
@@ -427,7 +446,7 @@
   <script src="<?= base_url('js/adminArchives.js') ?>" defer></script>
   <script src="<?= base_url('js/adminAttendanceCalendar.js') ?>" defer></script>
   <script src="<?= base_url('js/adminSalary.js') ?>" defer></script>
-  <script src="<?= base_url('js/appController.js') ?>" defer></script>
+  <script src="<?= base_url('js/appController.js?v=auto-refresh-1') ?>" defer></script>
 </body>
 
 </html>

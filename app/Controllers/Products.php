@@ -11,7 +11,10 @@ class Products extends BaseController
     {
         $products = model(ProductModel::class)->where('archived_at', null)->orderBy('id', 'ASC')->findAll();
 
-        return $this->response->setJSON($products);
+        return $this->response
+            ->setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0')
+            ->setHeader('Pragma', 'no-cache')
+            ->setJSON($products);
     }
 
     public function create(): ResponseInterface

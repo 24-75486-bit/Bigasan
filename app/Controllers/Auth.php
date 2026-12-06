@@ -48,6 +48,7 @@ class Auth extends BaseController
         ]);
         return $this->response->setJSON([
             'role' => $user['role'],
+            'name' => $user['full_name'],
             'needsPasswordSetup' => $user['status'] === 'must_change_password',
             'profile' => $profile,
         ]);
@@ -83,6 +84,7 @@ class Auth extends BaseController
         if ($user['status'] === 'must_change_password') {
             return $this->response->setJSON([
                 'role' => $user['role'],
+                'name' => $user['full_name'],
                 'needsPasswordSetup' => true,
                 'profile' => [
                     'name' => $employee['full_name'],
@@ -96,6 +98,7 @@ class Auth extends BaseController
 
         return $this->response->setJSON([
             'role' => $user['role'],
+            'name' => $user['full_name'],
             'profile' => $employee === null ? null : [
                 'name' => $employee['full_name'],
                 'email' => $employee['email'],

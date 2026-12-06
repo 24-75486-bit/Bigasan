@@ -1,13 +1,4 @@
-let products = [
-  { name: 'Regular Milagrosa', type: 'Regular', description: 'A classic Filipino rice choice with a soft, tender bite and mild flavor that pairs well with everyday dishes.', price: 42, unit: 'kg', photo: 'photo-1586201375761-83865001e31c' },
-  { name: 'Well Milled Rice', type: 'Well Milled', description: 'Carefully milled white rice with a clean appearance, soft texture, and dependable quality for everyday cooking.', price: 46, unit: 'kg', photo: 'photo-1592997571659-0b21ff64313b' },
-  { name: 'Premium Rice', type: 'Premium', description: 'A carefully selected premium rice with a tender texture and pleasing aroma for special meals or everyday dining.', price: 52, unit: 'kg', photo: 'photo-1536304993881-ff6e9eefa2a6' },
-  { name: 'Sinandomeng', type: 'Regular', description: 'A familiar Filipino rice variety with soft, slightly sticky grains and a clean, mild flavor. A versatile choice for everyday meals.', price: 44, unit: 'kg', photo: 'photo-1574323347407-f5e1ad6d020b' },
-  { name: 'Jasmine Rice', type: 'Premium', description: 'Fragrant long-grain rice with a naturally delicate aroma and a soft, fluffy texture when cooked.', price: 48, unit: 'kg', photo: 'photo-1516684732162-798a0062be99' },
-  { name: 'Brown Rice', type: 'Well Milled', description: 'A wholesome whole-grain rice with a nutty flavor and pleasantly chewy texture.', price: 56, unit: 'kg', photo: 'photo-1586201375761-83865001e31c' },
-  { name: 'Dinorado Rice', type: 'Premium', description: 'A popular aromatic rice with tender grains and a rich, satisfying taste for daily meals.', price: 50, unit: 'kg', photo: 'photo-1592997571659-0b21ff64313b' },
-  { name: 'Long Grain Rice', type: 'Regular', description: 'Long, separate grains that cook light and fluffy, making them a good match for a wide range of dishes.', price: 40, unit: 'kg', photo: 'photo-1536304993881-ff6e9eefa2a6' }
-];
+let products = [];
 function photoUrl(value) {
   const photo = String(value || 'photo-1586201375761-83865001e31c');
   if (/^uploads\/products\/[a-zA-Z0-9-]+\.(jpg|png|webp)$/i.test(photo)) {
@@ -20,6 +11,10 @@ const escapeProductText = value => String(value ?? '').replace(/[&<>"']/g, char 
 function renderProducts(target, list = products) {
   const el = document.getElementById(target);
   if (!el) return;
+  if (list.length === 0) {
+    el.innerHTML = '<p class="product-empty-message">No products are currently available.</p>';
+    return;
+  }
   el.innerHTML = list.map(product => {
     const name = escapeProductText(product.name);
     const category = escapeProductText(product.category || product.type || 'Rice');
@@ -67,20 +62,26 @@ document.addEventListener('keydown', event => {
 });
 function renderProductLists() {
   renderProducts('home-products', products.slice(0, 4));
-  renderProducts('all-products');
+  const selectedFilter = document.querySelector('.filter.active')?.dataset.filter || 'All';
+  renderProducts('all-products', selectedFilter === 'All' ? products : products.filter(product => (product.category || product.type) === selectedFilter));
 }
 async function loadProducts() {
   try {
-    const response = await fetch(window.productsUrl || '/api/products');
+    const response = await fetch(window.productsUrl || '/api/products', { cache: 'no-store' });
     if (!response.ok) throw new Error('Unable to load products');
     const items = await readUserResponse(response, 'We could not load the product list. Please refresh the page.');
-    if (Array.isArray(items) && items.length) {
-      products = items;
-      renderProductLists();
-    }
+    products = Array.isArray(items) ? items : [];
+    renderProductLists();
   } catch (error) {
-    // Keep the sample products available when the database is not configured yet.
+    if (products.length === 0) renderProductLists();
   }
 }
 renderProductLists();
 loadProducts();
+
+setInterval(() => {
+  if (document.visibilityState !== 'visible') return;
+  if (!document.querySelector('#home-page.page.active, #products-page.page.active')) return;
+  if (document.getElementById('product-detail-dialog')?.open) return;
+  loadProducts();
+}, 15000);

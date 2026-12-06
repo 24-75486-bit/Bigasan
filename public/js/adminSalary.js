@@ -79,8 +79,10 @@ async function submitSalaryReview() {
   if (!pendingSalaryReview) return;
   const button = document.getElementById('salary-request-confirm-yes');
   const error = document.getElementById('salary-request-confirm-error');
+  const label = button.textContent;
   button.disabled = true;
-  error.textContent = 'Saving decision…';
+  button.textContent = 'Please wait...';
+  error.textContent = 'Please wait while we save this decision...';
   try {
     const response = await fetch(`${window.adminSalaryRequestsUrl}/${pendingSalaryReview.dataset.requestId}/status`, {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
@@ -95,6 +97,7 @@ async function submitSalaryReview() {
   } catch (requestError) {
     error.textContent = userFacingError(requestError, 'We could not update this salary request. Please try again.');
     button.disabled = false;
+    button.textContent = label;
   }
 }
 
@@ -103,8 +106,10 @@ async function saveAdvanceRepayment() {
   const form = pendingRepaymentForm;
   const button = document.getElementById('repayment-confirm-yes');
   const error = document.getElementById('repayment-confirm-error');
+  const label = button.textContent;
   button.disabled = true;
-  error.textContent = 'Saving deduction and generating receipt…';
+  button.textContent = 'Please wait...';
+  error.textContent = 'Please wait while we save the deduction and prepare the receipt...';
   try {
     const response = await fetch(`${window.adminSalaryRequestsUrl}/${form.dataset.requestId}/repay`, {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
@@ -126,6 +131,7 @@ async function saveAdvanceRepayment() {
   } catch (requestError) {
     error.textContent = userFacingError(requestError, 'We could not save this deduction. Please try again.');
     button.disabled = false;
+    button.textContent = label;
   }
 }
 
@@ -133,8 +139,10 @@ async function emailAdvanceReceipt() {
   if (!pendingRepaymentReceipt) return;
   const button = document.getElementById('repayment-email-yes');
   const message = document.getElementById('repayment-email-message');
+  const label = button.textContent;
   button.disabled = true;
-  message.textContent = 'Sending receipt…';
+  button.textContent = 'Please wait...';
+  message.textContent = 'Please wait while we email the receipt...';
   try {
     const response = await fetch(`${window.adminSalaryRepaymentsUrl}/${pendingRepaymentReceipt.id}/email`, {
       method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({})
@@ -148,5 +156,6 @@ async function emailAdvanceReceipt() {
   } catch (requestError) {
     message.textContent = userFacingError(requestError, 'We could not email this receipt. Please try again.');
     button.disabled = false;
+    button.textContent = label;
   }
 }

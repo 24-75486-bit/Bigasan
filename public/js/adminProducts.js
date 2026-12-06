@@ -126,9 +126,10 @@ document.addEventListener('submit', async event => {
   delete form.dataset.confirmed;
 
   const saveButton = form.querySelector('[type="submit"]');
+  const saveButtonLabel = saveButton.textContent;
   const error = document.getElementById('product-edit-error');
   saveButton.disabled = true;
-  saveButton.textContent = 'Saving...';
+  saveButton.textContent = 'Please wait...';
   error.textContent = '';
 
   try {
@@ -159,7 +160,7 @@ document.addEventListener('submit', async event => {
     error.textContent = userFacingError(saveError, 'We could not save this product. Please try again.');
   } finally {
     saveButton.disabled = false;
-    saveButton.textContent = 'Save changes';
+    saveButton.textContent = saveButtonLabel;
   }
 });
 
@@ -181,7 +182,8 @@ async function createProduct(button) {
   const form = document.getElementById('product-add-form');
   const error = document.getElementById('product-add-confirm-error');
   button.disabled = true;
-  button.textContent = 'Adding...';
+  const buttonLabel = button.textContent;
+  button.textContent = 'Please wait...';
   error.textContent = '';
   try {
     const formData = new FormData(form);
@@ -205,7 +207,7 @@ async function createProduct(button) {
     error.textContent = userFacingError(errorResult, 'We could not add this product. Please try again.');
   } finally {
     button.disabled = false;
-    button.textContent = 'Yes, add product';
+    button.textContent = buttonLabel;
   }
 }
 

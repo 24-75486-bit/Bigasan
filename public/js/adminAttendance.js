@@ -5,7 +5,9 @@
   const action = button.dataset.action;
   const message = document.getElementById('employee-clock-message');
   const row = button.closest('[data-employee-row]');
+  const buttonLabel = button.textContent;
   button.disabled = true;
+  button.textContent = 'Please wait...';
   button.dataset.saving = 'true';
   if (message) message.textContent = 'Saving attendance record…';
   try {
@@ -26,6 +28,7 @@
     if (message) message.textContent = userFacingError(error, 'We could not save this attendance record. Please try again.');
     delete button.dataset.saving;
     button.disabled = false;
+    button.textContent = buttonLabel;
   } finally {
     delete button.dataset.saving;
   }
