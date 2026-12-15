@@ -81,8 +81,8 @@ async function submitSalaryReview() {
   const error = document.getElementById('salary-request-confirm-error');
   const label = button.textContent;
   button.disabled = true;
-  button.textContent = 'Please wait...';
-  error.textContent = 'Please wait while we save this decision...';
+  button.textContent = 'Saving...';
+  error.textContent = 'Saving this decision...';
   try {
     const response = await fetch(`${window.adminSalaryRequestsUrl}/${pendingSalaryReview.dataset.requestId}/status`, {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
@@ -108,8 +108,8 @@ async function saveAdvanceRepayment() {
   const error = document.getElementById('repayment-confirm-error');
   const label = button.textContent;
   button.disabled = true;
-  button.textContent = 'Please wait...';
-  error.textContent = 'Please wait while we save the deduction and prepare the receipt...';
+  button.textContent = 'Saving...';
+  error.textContent = 'Saving the deduction and preparing the receipt...';
   try {
     const response = await fetch(`${window.adminSalaryRequestsUrl}/${form.dataset.requestId}/repay`, {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
@@ -141,8 +141,8 @@ async function emailAdvanceReceipt() {
   const message = document.getElementById('repayment-email-message');
   const label = button.textContent;
   button.disabled = true;
-  button.textContent = 'Please wait...';
-  message.textContent = 'Please wait while we email the receipt...';
+  button.textContent = 'Sending...';
+  message.textContent = 'Sending the receipt...';
   try {
     const response = await fetch(`${window.adminSalaryRepaymentsUrl}/${pendingRepaymentReceipt.id}/email`, {
       method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({})

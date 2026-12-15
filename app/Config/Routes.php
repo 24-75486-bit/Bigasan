@@ -4,6 +4,7 @@ use CodeIgniter\Router\RouteCollection;
 
 /** @var RouteCollection $routes */
 $routes->get('/', 'Home::index');
+$routes->get('api/public/home-stats', 'Home::publicStats');
 $routes->get('api/auth/session', 'Auth::sessionState');
 $routes->post('api/auth/login', 'Auth::login');
 $routes->post('api/auth/password-reset/request', 'Auth::requestPasswordReset');
@@ -19,12 +20,13 @@ $routes->post('api/admin/products/(:num)/archive', 'Products::archive/$1');
 $routes->post('api/admin/products/(:num)/restore', 'Products::restore/$1');
 $routes->post('api/admin/employees/(:num)/archive', 'EmployeeArchives::archive/$1');
 $routes->post('api/admin/employees/(:num)/restore', 'EmployeeArchives::restore/$1');
-$routes->post('api/admin/products/(:num)/archive', 'Products::archive/$1');
-$routes->post('api/admin/products/(:num)/restore', 'Products::restore/$1');
-$routes->post('api/admin/employees/(:num)/archive', 'EmployeeArchives::archive/$1');
-$routes->post('api/admin/employees/(:num)/restore', 'EmployeeArchives::restore/$1');
+$routes->post('api/admin/employees/(:num)/permanent-delete', 'EmployeeArchives::permanentDelete/$1');
+$routes->post('api/admin/products/(:num)/permanent-delete', 'Products::permanentDelete/$1');
 $routes->post('api/applicants', 'Applicants::create');
 $routes->post('api/admin/applicants/(:num)/status', 'Applicants::updateStatus/$1');
+$routes->post('api/admin/applicants/(:num)/archive', 'Applicants::archive/$1');
+$routes->post('api/admin/applicants/(:num)/restore', 'Applicants::restore/$1');
+$routes->post('api/admin/applicants/(:num)/permanent-delete', 'Applicants::permanentDelete/$1');
 $routes->post('api/admin/employees/(:num)/attendance', 'Attendance::adminAction/$1');
 $routes->post('api/staff/salary-advances', 'SalaryAdvances::create');
 $routes->post('api/staff/salary-claims', 'SalaryAdvances::claimSalary');

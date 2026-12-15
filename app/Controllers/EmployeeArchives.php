@@ -92,4 +92,54 @@ class EmployeeArchives extends BaseController
 
         return $this->response->setJSON(['message' => 'Employee restored with their original profile and linked account. Existing attendance and payroll history remains connected.']);
     }
+
+    public function permanentDelete(int $id): ResponseInterface
+    {
+        if (session()->get('role') !== 'admin') {
+            return $this->response->setStatusCode(403)->setJSON(['message' => 'Admin sign-in required.']);
+        }
+
+        $employees = model(EmployeeModel::class);
+        $employee = $employees->find($id);
+        if ($employee === null) return $this->response->setStatusCode(404)->setJSON(['message' => 'Employee not found.']);
+        if (empty($employee['archived_at']) || $employee['status'] !== 'archived') {
+            return $this->response->setStatusCode(409)->setJSON(['message' => 'Archive this employee before permanently deleting them.']);
+        }
+
+        $photoPath = (string) ($employee['photo_path'] ?? '');
+        $db = db_connect();
+        $db->transBegin();
+        try {
+            if (! $employees->delete($id)) throw new \RuntimeException('Employee record could not be deleted.');
+            if (! empty($employee['user_id'])) {
+                $user = model(UserModel::class)->find((int) $employee['user_id']);
+                if ($user !== null && ! model(UserModel::class)->delete((int) $user['id'])) {
+                    throw new \RuntimeException('Employee login could not be deleted.');
+                }
+            }
+            if ($db->transStatus() === false) throw new \RuntimeException('Employee data could not be deleted.');
+            $db->transCommit();
+        } catch (\Throwable $error) {
+            $db->transRollback();
+            log_message('error', 'Could not permanently delete employee {id}: {error}', ['id' => $id, 'error' => $error->getMessage()]);
+            return $this->response->setStatusCode(500)->setJSON(['message' => 'Could not permanently delete this employee and linked login. Please try again.']);
+        }
+
+        $photoUsedByApplicant = $photoPath !== '' && $db->table('job_applicants')->where('photo_path', $photoPath)->countAllResults() > 0;
+        if (! $photoUsedByApplicant) $this->removeEmployeePhoto($photoPath);
+        return $this->response->setJSON(['message' => 'Employee, linked login, attendance, and payroll history permanently deleted.']);
+    }
+
+    private function removeEmployeePhoto(string $photoPath): void
+    {
+        $prefix = 'uploads/applicants/';
+        $photoPath = str_replace('\\', '/', $photoPath);
+        if (! str_starts_with($photoPath, $prefix)) return;
+
+        $uploadRoot = realpath(FCPATH . 'uploads' . DIRECTORY_SEPARATOR . 'applicants');
+        $filePath = realpath(FCPATH . str_replace('/', DIRECTORY_SEPARATOR, $photoPath));
+        if ($uploadRoot === false || $filePath === false || ! is_file($filePath)) return;
+        if (! str_starts_with($filePath, $uploadRoot . DIRECTORY_SEPARATOR)) return;
+        @unlink($filePath);
+    }
 }

@@ -195,7 +195,16 @@ class Auth extends BaseController
             ]));
             if (! $mailer->send()) {
                 $tokens->delete((int) $user['id']);
-                log_message('error', 'Password reset email could not be sent for user {id}; SMTP details withheld.', ['id' => $user['id']]);
+                // The SMTP transcript can contain the base64-encoded login
+                // credentials. Classify it in memory only; never log it.
+                $debug = $mailer->printDebugger(['headers']);
+                if (preg_match('/\b535\b|failed to authenticate|authentication failed/i', $debug)) {
+                    log_message('error', 'Password reset SMTP authentication was rejected for user {id}.', ['id' => $user['id']]);
+                } elseif (preg_match('/timed out|connection refused|could not connect|unable to connect/i', $debug)) {
+                    log_message('error', 'Password reset SMTP connection failed for user {id}.', ['id' => $user['id']]);
+                } else {
+                    log_message('error', 'Password reset email could not be sent for user {id}; SMTP details withheld.', ['id' => $user['id']]);
+                }
                 return $this->response->setStatusCode(503)->setJSON(['message' => 'We could not send a reset code. Please try again later or contact the system administrator.']);
             }
         } catch (\Throwable $error) {
@@ -309,8 +318,17 @@ class Auth extends BaseController
     {
         $host = trim((string) env('email.SMTPHost', ''));
         $user = trim((string) env('email.SMTPUser', ''));
+        // Keep password reset on the same Gmail SMTP settings as the working
+        // applicant hiring email. Older .env files sometimes put the Gmail
+        // address itself in SMTPHost instead of smtp.gmail.com.
+        if (str_ends_with(strtolower($user), '@gmail.com') && filter_var($host, FILTER_VALIDATE_EMAIL)) {
+            $host = 'smtp.gmail.com';
+        }
         $password = preg_replace('/\s+/', '', trim((string) env('email.SMTPPass', ''))) ?? '';
         $fromEmail = trim((string) env('email.fromEmail', $user));
+        if (filter_var($fromEmail, FILTER_VALIDATE_EMAIL) === false) {
+            $fromEmail = $user;
+        }
         if ($host === '' || $user === '' || $password === '' || $fromEmail === '') {
             return null;
         }

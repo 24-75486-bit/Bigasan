@@ -184,7 +184,6 @@ class Products extends BaseController
         }
         return view('admin/products', [
             'products' => model(ProductModel::class)->where('archived_at', null)->orderBy('id', 'ASC')->findAll(),
-            'archivedProducts' => model(ProductModel::class)->where('archived_at IS NOT NULL', null, false)->orderBy('archived_at', 'DESC')->findAll(),
         ]);
     }
 
@@ -212,5 +211,32 @@ class Products extends BaseController
             return $this->response->setStatusCode(500)->setJSON(['message' => 'Could not restore this product. Please try again.']);
         }
         return $this->response->setJSON(['message' => 'Product restored with its original picture, description, and pricing. It is visible on the homepage again.']);
+    }
+
+    public function permanentDelete(int $id): ResponseInterface
+    {
+        if (session()->get('role') !== 'admin') return $this->response->setStatusCode(403)->setJSON(['message' => 'Admin sign-in required.']);
+
+        $model = model(ProductModel::class);
+        $product = $model->find($id);
+        if ($product === null) return $this->response->setStatusCode(404)->setJSON(['message' => 'Product not found.']);
+        if (empty($product['archived_at'])) return $this->response->setStatusCode(409)->setJSON(['message' => 'Archive this product before permanently deleting it.']);
+        if (! $model->delete($id)) return $this->response->setStatusCode(500)->setJSON(['message' => 'Could not permanently delete this product. Please try again.']);
+
+        $this->removeUploadedProductPhoto((string) ($product['photo'] ?? ''));
+        return $this->response->setJSON(['message' => 'Product and archived details permanently deleted.']);
+    }
+
+    private function removeUploadedProductPhoto(string $photoPath): void
+    {
+        $prefix = 'uploads/products/';
+        $photoPath = str_replace('\\', '/', $photoPath);
+        if (! str_starts_with($photoPath, $prefix)) return;
+
+        $uploadRoot = realpath(FCPATH . 'uploads' . DIRECTORY_SEPARATOR . 'products');
+        $filePath = realpath(FCPATH . str_replace('/', DIRECTORY_SEPARATOR, $photoPath));
+        if ($uploadRoot === false || $filePath === false || ! is_file($filePath)) return;
+        if (! str_starts_with($filePath, $uploadRoot . DIRECTORY_SEPARATOR)) return;
+        @unlink($filePath);
     }
 }

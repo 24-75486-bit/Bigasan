@@ -129,7 +129,7 @@ document.addEventListener('submit', async event => {
   const saveButtonLabel = saveButton.textContent;
   const error = document.getElementById('product-edit-error');
   saveButton.disabled = true;
-  saveButton.textContent = 'Please wait...';
+  saveButton.textContent = 'Saving...';
   error.textContent = '';
 
   try {
@@ -183,7 +183,7 @@ async function createProduct(button) {
   const error = document.getElementById('product-add-confirm-error');
   button.disabled = true;
   const buttonLabel = button.textContent;
-  button.textContent = 'Please wait...';
+  button.textContent = 'Saving...';
   error.textContent = '';
   try {
     const formData = new FormData(form);

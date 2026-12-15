@@ -5,9 +5,11 @@ namespace App\Controllers;
 use App\Models\ApplicantModel;
 use App\Models\AttendanceModel;
 use App\Models\EmployeeModel;
+use App\Models\ProductModel;
 use App\Models\SalaryAdvanceRequestModel;
 use App\Models\UserModel;
 use App\Libraries\AttendanceService;
+use CodeIgniter\HTTP\ResponseInterface;
 use DateTimeImmutable;
 use DateTimeZone;
 
@@ -17,12 +19,31 @@ class Home extends BaseController
     {
         $pendingApplicantCount = model(ApplicantModel::class)
             ->where('status', 'for_review')
+            ->where('archived_at', null)
             ->countAllResults();
 
         return view('home', [
             'todayLabel'            => $this->todayLabel(),
             'pendingApplicantCount' => $pendingApplicantCount,
+            'teamMembers'           => config('Team')->members,
+            'homeStats'             => $this->currentHomeStats(),
         ]);
+    }
+
+    public function publicStats(): ResponseInterface
+    {
+        return $this->response
+            ->setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0')
+            ->setHeader('Pragma', 'no-cache')
+            ->setJSON($this->currentHomeStats());
+    }
+
+    private function currentHomeStats(): array
+    {
+        return [
+            'activeStaffCount' => model(EmployeeModel::class)->where('status', 'active')->where('archived_at', null)->countAllResults(),
+            'riceProductCount' => model(ProductModel::class)->where('archived_at', null)->countAllResults(),
+        ];
     }
 
     public function adminView(string $module): string|\CodeIgniter\HTTP\ResponseInterface
@@ -35,7 +56,7 @@ class Home extends BaseController
         if (! in_array($module, $allowedModules, true)) {
             throw \CodeIgniter\Exceptions\PageNotFoundException::forPageNotFound();
         }
-        if (in_array($module, ['dashboard', 'employees', 'attendance'], true)) {
+        if (in_array($module, ['dashboard', 'employees', 'attendance', 'reports'], true)) {
             AttendanceService::closeExpiredShifts(new DateTimeImmutable('now', new DateTimeZone('Asia/Manila')));
         }
 
@@ -148,6 +169,7 @@ class Home extends BaseController
 
             $data['pendingApplicantCount'] = model(ApplicantModel::class)
                 ->where('status', 'for_review')
+                ->where('archived_at', null)
                 ->countAllResults();
 
             $monthStart = $now->modify('first day of this month')->setTime(0, 0);
@@ -294,7 +316,6 @@ class Home extends BaseController
             $today = $now->format('Y-m-d');
             $clock = $now->format('H:i:s');
             $data['employees'] = model(EmployeeModel::class)->where('status', 'active')->orderBy('full_name')->findAll();
-            $data['archivedEmployees'] = model(EmployeeModel::class)->where('status', 'archived')->where('archived_at IS NOT NULL', null, false)->orderBy('archived_at', 'DESC')->findAll();
             $todayRecords = model(AttendanceModel::class)->where('attendance_date', $today)->findAll();
             $data['attendanceByEmployee'] = [];
             foreach ($todayRecords as $record) {
@@ -353,16 +374,188 @@ class Home extends BaseController
             $data['pendingSalaryRequests'] = count(array_filter($data['salaryRequests'], static fn (array $request): bool => $request['status'] === 'pending'));
             $data['pendingSalaryRequestAmount'] = array_sum(array_map(static fn (array $request): float => $request['status'] === 'pending' ? (float) $request['amount'] : 0.0, $data['salaryRequests']));
         }
+        if ($module === 'reports') {
+            $data = $this->buildAdminReportsData();
+        }
         if ($module === 'settings') {
             $data['account'] = model(UserModel::class)->find((int) session()->get('user_id'));
+            $data['archivedEmployees'] = model(EmployeeModel::class)->where('status', 'archived')->where('archived_at IS NOT NULL', null, false)->orderBy('archived_at', 'DESC')->findAll();
+            $data['archivedProducts'] = model(ProductModel::class)->where('archived_at IS NOT NULL', null, false)->orderBy('archived_at', 'DESC')->findAll();
+            $data['archivedApplicants'] = model(ApplicantModel::class)->where('archived_at IS NOT NULL', null, false)->orderBy('archived_at', 'DESC')->findAll();
+            foreach ($data['archivedApplicants'] as &$applicant) {
+                $applicant['photo_url'] = ! empty($applicant['photo_path']) ? base_url($applicant['photo_path']) : '';
+            }
+            unset($applicant);
         }
 
         $viewName = match ($module) {
             'salary' => 'salary_requests',
             'attendance' => 'attendance_calendar',
+            'reports' => 'reports_dashboard',
             default => $module,
         };
         return view('admin/' . $viewName, $data);
+    }
+
+    private function buildAdminReportsData(): array
+    {
+        $timezone = new DateTimeZone('Asia/Manila');
+        $now = new DateTimeImmutable('now', $timezone);
+        $today = $now->format('Y-m-d');
+        $monthStart = $now->modify('first day of this month')->setTime(0, 0);
+        $employees = model(EmployeeModel::class)->orderBy('full_name')->findAll();
+        $employeeById = [];
+        $summaries = [];
+        foreach ($employees as $employee) {
+            $id = (int) $employee['id'];
+            $employeeById[$id] = $employee;
+            if (($employee['status'] ?? '') === 'active' && empty($employee['archived_at'])) {
+                $summaries[$id] = $this->newReportStaffSummary($employee);
+            }
+        }
+
+        $records = model(AttendanceModel::class)
+            ->where('attendance_date >=', $monthStart->format('Y-m-d'))
+            ->where('attendance_date <=', $today)
+            ->orderBy('attendance_date', 'DESC')->findAll();
+        $recordsByDate = [];
+        foreach ($records as $record) {
+            $employeeId = (int) $record['employee_id'];
+            if (! isset($employeeById[$employeeId])) continue;
+            $recordsByDate[$record['attendance_date']][$employeeId] = $record;
+            if (! isset($summaries[$employeeId])) $summaries[$employeeId] = $this->newReportStaffSummary($employeeById[$employeeId]);
+        }
+
+        $attendanceRows = [];
+        $dailyTotals = [];
+        $dayCount = (int) $now->format('j');
+        for ($dayNumber = 1; $dayNumber <= $dayCount; $dayNumber++) {
+            $date = $monthStart->setDate((int) $now->format('Y'), (int) $now->format('n'), $dayNumber)->format('Y-m-d');
+            $dailyTotals[$date] = ['present' => 0, 'absent' => 0, 'gross' => 0.0, 'deductions' => 0.0];
+            foreach ($employeeById as $employeeId => $employee) {
+                $record = $recordsByDate[$date][$employeeId] ?? null;
+                $active = ($employee['status'] ?? '') === 'active' && empty($employee['archived_at']);
+                if (! $active && $record === null) continue;
+                if (! empty($employee['hire_date']) && $employee['hire_date'] > $date) continue;
+
+                if ($record !== null && ($record['status'] ?? '') === 'present' && ! empty($record['time_in'])) {
+                    $status = 'present';
+                } elseif ($record !== null || $date < $today || ($date === $today && $now->format('H:i:s') >= '19:00:00')) {
+                    $status = 'absent';
+                } else {
+                    $status = 'not-recorded';
+                }
+
+                $hours = $status === 'present' ? AttendanceService::hours($record, $now) : 0.0;
+                $rate = (float) ($employee['hourly_rate'] ?? EmployeeModel::hourlyRateForPosition((string) ($employee['position'] ?? '')));
+                $pay = $status === 'present' ? AttendanceService::earnings($record, $rate, $now) : 0.0;
+                $attendanceRows[] = [
+                    'name' => (string) $employee['full_name'],
+                    'position' => (string) $employee['position'],
+                    'date' => $date,
+                    'status' => $status,
+                    'timeIn' => ! empty($record['time_in']) ? date('g:i A', strtotime($record['time_in'])) : '—',
+                    'timeOut' => ! empty($record['time_out']) ? date('g:i A', strtotime($record['time_out'])) : '—',
+                    'hours' => round($hours, 2),
+                    'pay' => round($pay, 2),
+                ];
+
+                if (! isset($summaries[$employeeId])) continue;
+                if ($record !== null) $summaries[$employeeId]['records']++;
+                if ($status === 'present') {
+                    $summaries[$employeeId]['present']++;
+                    $summaries[$employeeId]['hours'] += $hours;
+                    $summaries[$employeeId]['gross'] += $pay;
+                    $dailyTotals[$date]['present']++;
+                    $dailyTotals[$date]['gross'] += $pay;
+                } elseif ($status === 'absent') {
+                    $summaries[$employeeId]['absent']++;
+                    $dailyTotals[$date]['absent']++;
+                }
+            }
+        }
+
+        $repayments = db_connect()->table('salary_advance_repayments')
+            ->select('employee_id, amount, created_at')
+            ->where('salary_period_start', $monthStart->format('Y-m-d'))
+            ->get()->getResultArray();
+        foreach ($repayments as $repayment) {
+            $employeeId = (int) $repayment['employee_id'];
+            $amount = (float) $repayment['amount'];
+            if (isset($summaries[$employeeId])) $summaries[$employeeId]['deductions'] += $amount;
+            $repaymentDate = substr((string) ($repayment['created_at'] ?? ''), 0, 10);
+            if (isset($dailyTotals[$repaymentDate])) $dailyTotals[$repaymentDate]['deductions'] += $amount;
+        }
+
+        foreach ($summaries as &$summary) {
+            $summary['hours'] = round($summary['hours'], 2);
+            $summary['gross'] = round($summary['gross'], 2);
+            $summary['deductions'] = round($summary['deductions'], 2);
+            $summary['net'] = round(max(0, $summary['gross'] - $summary['deductions']), 2);
+        }
+        unset($summary);
+        usort($attendanceRows, static function (array $a, array $b): int {
+            $dateOrder = strcmp($b['date'], $a['date']);
+            return $dateOrder !== 0 ? $dateOrder : strcasecmp($a['name'], $b['name']);
+        });
+
+        $attendanceWeek = [];
+        for ($daysAgo = 6; $daysAgo >= 0; $daysAgo--) {
+            $date = $now->modify('-' . $daysAgo . ' days')->format('Y-m-d');
+            $total = $dailyTotals[$date] ?? ['present' => 0, 'absent' => 0];
+            $attendanceWeek[] = ['label' => date('D', strtotime($date)), 'date' => date('M j', strtotime($date)), 'present' => $total['present'], 'absent' => $total['absent']];
+        }
+
+        $attendanceMonth = [];
+        $payrollMonth = [];
+        for ($startDay = 1; $startDay <= $dayCount; $startDay += 7) {
+            $endDay = min($dayCount, $startDay + 6);
+            $present = $absent = 0;
+            $gross = $deductions = 0.0;
+            for ($dayNumber = $startDay; $dayNumber <= $endDay; $dayNumber++) {
+                $date = $monthStart->setDate((int) $now->format('Y'), (int) $now->format('n'), $dayNumber)->format('Y-m-d');
+                $present += (int) ($dailyTotals[$date]['present'] ?? 0);
+                $absent += (int) ($dailyTotals[$date]['absent'] ?? 0);
+                $gross += (float) ($dailyTotals[$date]['gross'] ?? 0);
+                $deductions += (float) ($dailyTotals[$date]['deductions'] ?? 0);
+            }
+            $label = $startDay . '–' . $endDay;
+            $attendanceMonth[] = ['label' => $label, 'date' => $now->format('M'), 'present' => $present, 'absent' => $absent];
+            $payrollMonth[] = ['label' => $label, 'gross' => round($gross, 2), 'deductions' => round($deductions, 2), 'net' => round(max(0, $gross - $deductions), 2)];
+        }
+
+        $summaries = array_values($summaries);
+        return [
+            'reportMonthLabel' => $monthStart->format('F Y'),
+            'reportAttendanceRows' => $attendanceRows,
+            'reportStaffSummaries' => $summaries,
+            'reportAttendanceRecordCount' => array_sum(array_column($summaries, 'records')),
+            'reportPresentCount' => array_sum(array_column($summaries, 'present')),
+            'reportAbsentCount' => array_sum(array_column($summaries, 'absent')),
+            'reportHoursTotal' => round(array_sum(array_column($summaries, 'hours')), 2),
+            'reportGrossTotal' => round(array_sum(array_column($summaries, 'gross')), 2),
+            'reportDeductionTotal' => round(array_sum(array_column($summaries, 'deductions')), 2),
+            'reportNetTotal' => round(array_sum(array_column($summaries, 'net')), 2),
+            'reportAttendanceWeekSeries' => $attendanceWeek,
+            'reportAttendanceMonthSeries' => $attendanceMonth,
+            'reportPayrollMonthSeries' => $payrollMonth,
+        ];
+    }
+
+    private function newReportStaffSummary(array $employee): array
+    {
+        return [
+            'employeeId' => (int) $employee['id'],
+            'name' => (string) $employee['full_name'],
+            'position' => (string) $employee['position'],
+            'records' => 0,
+            'present' => 0,
+            'absent' => 0,
+            'hours' => 0.0,
+            'gross' => 0.0,
+            'deductions' => 0.0,
+            'net' => 0.0,
+        ];
     }
 
     public function staffView(string $module): string|\CodeIgniter\HTTP\ResponseInterface
@@ -410,6 +603,86 @@ class Home extends BaseController
             }
             unset($record);
             $data['attendanceRecords'] = $attendanceHistory;
+            if ($module === 'overview') {
+                $recordsByDate = [];
+                foreach ($attendanceHistory as $record) {
+                    $recordsByDate[$record['attendance_date']] = $record;
+                }
+                $attendanceTrend = [];
+                $monthDayCount = (int) $now->format('j');
+                $hireDate = (string) ($employee['hire_date'] ?? '');
+                for ($dayNumber = 1; $dayNumber <= $monthDayCount; $dayNumber++) {
+                    $day = $now->setDate((int) $now->format('Y'), (int) $now->format('n'), $dayNumber);
+                    $date = $day->format('Y-m-d');
+                    if ($hireDate !== '' && $date < $hireDate) continue;
+                    $record = $recordsByDate[$date] ?? null;
+                    $isPresent = $record !== null && $record['status'] === 'present' && ! empty($record['time_in']);
+                    if ($date === $now->format('Y-m-d') && ! $isPresent && $now < $now->setTime(19, 0)) continue;
+                    $attendanceTrend[] = [
+                        'label' => $day->format('j'),
+                        'date' => $day->format('M j'),
+                        'present' => $isPresent ? 1 : 0,
+                        'absent' => $isPresent ? 0 : 1,
+                    ];
+                }
+                $data['staffAttendanceSeries'] = $attendanceTrend;
+                $data['staffAttendanceMonthLabel'] = $now->format('F Y');
+
+                $today = $now->format('Y-m-d');
+                $currentMonthStartDate = $now->modify('first day of this month')->setTime(0, 0);
+                $sixMonthStart = $currentMonthStartDate->modify('-5 months');
+                $dailyPayByDate = [];
+                $monthlyGrossByPeriod = [];
+                for ($monthOffset = 5; $monthOffset >= 0; $monthOffset--) {
+                    $monthStart = $currentMonthStartDate->modify('-' . $monthOffset . ' months');
+                    $monthKey = $monthStart->format('Y-m');
+                    if ($hireDate !== '' && $monthStart->modify('last day of this month')->format('Y-m-d') < $hireDate) continue;
+                    $monthlyGrossByPeriod[$monthKey] = 0.0;
+                }
+                foreach ($attendanceHistory as $record) {
+                    $date = $record['attendance_date'];
+                    if ($date > $today || $record['status'] !== 'present' || empty($record['time_in'])) continue;
+                    $pay = round((float) ($record['daily_earnings'] ?? 0), 2);
+                    if (substr($date, 0, 7) === $now->format('Y-m')) $dailyPayByDate[$date] = $pay;
+                    $monthKey = substr($date, 0, 7);
+                    if (array_key_exists($monthKey, $monthlyGrossByPeriod)) $monthlyGrossByPeriod[$monthKey] += $pay;
+                }
+                $dailyPaySeries = [];
+                for ($dayNumber = 1; $dayNumber <= (int) $now->format('j'); $dayNumber++) {
+                    $day = $now->setDate((int) $now->format('Y'), (int) $now->format('n'), $dayNumber);
+                    $date = $day->format('Y-m-d');
+                    if ($hireDate !== '' && $date < $hireDate) continue;
+                    $dailyPaySeries[] = [
+                        'label' => $day->format('j'),
+                        'date' => $day->format('M j'),
+                        'amount' => (float) ($dailyPayByDate[$date] ?? 0),
+                    ];
+                }
+                $repaymentTotalsByPeriod = [];
+                $repaymentRows = db_connect()->table('salary_advance_repayments')
+                    ->select('salary_period_start, COALESCE(SUM(amount), 0) AS total', false)
+                    ->where('employee_id', (int) $employee['id'])
+                    ->where('salary_period_start >=', $sixMonthStart->format('Y-m-d'))
+                    ->where('salary_period_start <=', $currentMonthStartDate->format('Y-m-d'))
+                    ->groupBy('salary_period_start')->get()->getResultArray();
+                foreach ($repaymentRows as $repaymentRow) {
+                    $repaymentTotalsByPeriod[substr($repaymentRow['salary_period_start'], 0, 7)] = (float) $repaymentRow['total'];
+                }
+                $monthlyPaySeries = [];
+                foreach ($monthlyGrossByPeriod as $monthKey => $gross) {
+                    $monthDate = DateTimeImmutable::createFromFormat('!Y-m', $monthKey, new DateTimeZone('Asia/Manila'));
+                    $deductions = (float) ($repaymentTotalsByPeriod[$monthKey] ?? 0);
+                    $monthlyPaySeries[] = [
+                        'label' => $monthDate->format('M'),
+                        'date' => $monthDate->format('F Y'),
+                        'gross' => round($gross, 2),
+                        'deductions' => round($deductions, 2),
+                        'net' => round(max(0, $gross - $deductions), 2),
+                    ];
+                }
+                $data['staffDailyPaySeries'] = $dailyPaySeries;
+                $data['staffMonthlyPaySeries'] = $monthlyPaySeries;
+            }
             $data['monthAttendanceRecords'] = array_values(array_filter(
                 $attendanceHistory,
                 static fn (array $record): bool => $record['attendance_date'] >= $currentMonthStart,

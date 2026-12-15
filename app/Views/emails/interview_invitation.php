@@ -7,7 +7,14 @@
     <tr><td style="padding:32px">
       <h1 style="margin:0 0 16px;font-size:24px">Hello, <?= esc($name) ?>!</h1>
       <p style="color:#53665b;line-height:1.7">Thank you for applying for the <strong><?= esc($position) ?></strong> position. We would like to invite you for an interview.</p>
-      <table role="presentation" cellpadding="0" cellspacing="0" width="100%" style="margin:22px 0;background:#eff7ed;border-radius:9px"><tr><td style="padding:18px 20px;line-height:1.8;color:#315440"><strong>Interview date:</strong> <?= esc($interviewDate) ?><br><strong>Store:</strong> <?= esc($storeName) ?><br><strong>Address:</strong> <?= esc($storeAddress) ?></td></tr></table>
+      <table role="presentation" cellpadding="0" cellspacing="0" width="100%" style="margin:22px 0;background:#eff7ed;border-radius:9px"><tr><td style="padding:18px 20px;line-height:1.8;color:#315440">
+        <strong>Interview date:</strong> <?= esc($interviewDate) ?><br>
+        <strong>Interview time:</strong> <?= esc($interviewTime) ?><br>
+        <strong>Store:</strong> <?= esc($storeName) ?><br>
+        <strong>Address:</strong> <?= esc($storeAddress) ?><br>
+        <strong>Map coordinates:</strong> 14&deg;02&#39;19.4&quot;N 120&deg;39&#39;01.8&quot;E
+        <p style="margin:15px 0 0"><a href="https://www.google.com/maps/search/?api=1&amp;query=14.0387222%2C120.6505000" target="_blank" rel="noopener noreferrer" style="display:inline-block;padding:11px 16px;border-radius:7px;background:#168452;color:#fff;text-decoration:none;font-size:13px;font-weight:700">Open exact location in Google Maps</a></p>
+      </td></tr></table>
       <p style="color:#53665b;line-height:1.7">Please arrive on time and bring any information or documents relevant to your application. If you need to ask about this schedule, reply to this email.</p>
       <p style="margin-top:24px;color:#53665b;line-height:1.7">We look forward to meeting you.<br><strong style="color:#18372c"><?= esc($storeName) ?></strong></p>
     </td></tr>

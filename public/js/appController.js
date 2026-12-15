@@ -1,3 +1,65 @@
+(() => {
+  const nativeFetch = window.fetch.bind(window);
+  let pendingActions = 0;
+  let showTimer = null;
+  let hideTimer = null;
+  let popupShownAt = 0;
+
+  const revealPopup = (messageText) => {
+    const popup = document.getElementById('request-loading');
+    if (!popup) return;
+    if (!popup.classList.contains('is-visible')) popupShownAt = Date.now();
+    if (messageText) {
+      const message = document.getElementById('request-loading-message');
+      if (message) message.textContent = messageText;
+    }
+    popup.setAttribute('aria-hidden', 'false');
+    popup.classList.add('is-visible');
+  };
+  window.showRequestLoading = revealPopup;
+
+  window.fetch = (...args) => {
+    const request = args[0];
+    const method = String(args[1]?.method || request?.method || 'GET').toUpperCase();
+    if (['GET', 'HEAD', 'OPTIONS'].includes(method)) return nativeFetch(...args);
+
+    const url = typeof request === 'string' ? request : request?.url || '';
+    const message = document.getElementById('request-loading-message');
+    if (message) {
+      if (url.includes('/auth/login')) message.textContent = 'Signing you in...';
+      else if (url.includes('/password-reset/request')) message.textContent = 'Sending the reset code...';
+      else if (url.includes('/password-reset/verify')) message.textContent = 'Checking the reset code...';
+      else if (url.includes('/password-reset/complete')) message.textContent = 'Updating your password...';
+      else if (url.includes('/auth/logout')) message.textContent = 'Signing you out...';
+      else message.textContent = 'Processing your request...';
+    }
+
+    pendingActions += 1;
+    window.clearTimeout(hideTimer);
+    if (pendingActions === 1) {
+      showTimer = window.setTimeout(() => {
+        if (!pendingActions) return;
+        revealPopup();
+      }, 180);
+    }
+
+    return nativeFetch(...args).finally(() => {
+      pendingActions = Math.max(0, pendingActions - 1);
+      if (pendingActions) return;
+      window.clearTimeout(showTimer);
+      const popup = document.getElementById('request-loading');
+      if (!popup?.classList.contains('is-visible')) return;
+      const remaining = Math.max(0, 5000 - (Date.now() - popupShownAt));
+      hideTimer = window.setTimeout(() => {
+        if (pendingActions) return;
+        popup.classList.remove('is-visible');
+        popup.setAttribute('aria-hidden', 'true');
+        popupShownAt = 0;
+      }, remaining);
+    });
+  };
+})();
+
 const staffModuleLabels = {
   overview: ['Dashboard', 'Your personal overview and latest activity.'],
   transactions: ['Transactions', 'Review your salary payments, bonuses, and deductions.'],
@@ -57,6 +119,7 @@ async function loadStaffModule(name, updateRoute = true, { silent = false } = {}
     if (loadId !== staffModuleLoadId) return;
     target.innerHTML = html;
     if (moduleName === 'overview' || moduleName === 'attendance') drawCalendar();
+    if (moduleName === 'overview') window.renderStaffDashboardCharts?.(target);
   } catch (error) {
     if (loadId === staffModuleLoadId) target.innerHTML = '<section class="panel"><p>We could not load this section. Please refresh the page and try again.</p></section>';
   } finally {
@@ -96,6 +159,7 @@ function showPage(name, updateRoute = true, loadDefaultModule = true) {
   document.documentElement.classList.remove('route-restoring');
   document.querySelectorAll('.nav-link').forEach(a => a.classList.toggle('active', a.dataset.page === name));
   document.querySelector('.top-nav').classList.remove('open'); document.querySelector('.menu-toggle').setAttribute('aria-expanded', 'false');
+  if (name === 'home') window.refreshHomepageStats?.();
   if (name === 'admin' && loadDefaultModule) loadAdminModule('overview', updateRoute);
   if (name === 'staff' && loadDefaultModule) loadStaffModule('overview', updateRoute);
   window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -203,15 +267,20 @@ document.addEventListener('click', e => {
   if (e.target.closest('#logout-confirm-yes')) {
     const button = document.getElementById('logout-confirm-yes');
     const message = document.getElementById('logout-confirm-message');
+    const dialog = document.getElementById('logout-confirm-dialog');
     const buttonLabel = button.textContent;
     button.disabled = true;
-    button.textContent = 'Please wait...';
-    message.textContent = 'Please wait while we log you out...';
+    button.textContent = 'Signing out...';
+    message.textContent = 'Signing you out...';
+    dialog.close();
+    window.showRequestLoading?.('Signing you out...');
     fetch(window.authLogoutUrl, { method: 'POST' }).then(response => {
       if (!response.ok) throw new Error('Could not log out. Please try again.');
-      document.getElementById('logout-confirm-dialog').close();
       showPage('home');
-    }).catch(error => { message.textContent = userFacingError(error, 'We could not sign you out. Please try again.'); }).finally(() => { button.disabled = false; button.textContent = buttonLabel; });
+    }).catch(error => {
+      message.textContent = userFacingError(error, 'We could not sign you out. Please try again.');
+      dialog.showModal();
+    }).finally(() => { button.disabled = false; button.textContent = buttonLabel; });
     return;
   }
   const settingsPassword = e.target.closest('[data-settings-password-reset]');
@@ -237,7 +306,9 @@ document.getElementById('login-form').addEventListener('submit', async e => {
   const submitButton = e.currentTarget.querySelector('[type="submit"]');
   const submitLabel = submitButton.textContent;
   submitButton.disabled = true;
-  submitButton.textContent = 'Please wait...';
+  submitButton.textContent = 'Signing in...';
+  window.showRequestLoading?.('Signing you in...');
+  const loginStartedAt = Date.now();
 
   try {
     const response = await fetch(window.authLoginUrl, {
@@ -255,6 +326,10 @@ document.getElementById('login-form').addEventListener('submit', async e => {
     if (!result || typeof result !== 'object') throw new Error('We could not sign you in right now. Please try again.');
     if (!response.ok) throw new Error(result.message || 'We could not sign you in. Check your email and password.');
     if (!result.role) throw new Error('We could not verify your account. Please refresh the page and try again.');
+    if (result.role === 'admin') {
+      const remainingLoadingTime = Math.max(0, 5000 - (Date.now() - loginStartedAt));
+      if (remainingLoadingTime) await new Promise(resolve => window.setTimeout(resolve, remainingLoadingTime));
+    }
     document.getElementById('login-error').textContent = '';
     if (result.role === 'staff' && result.profile) {
       window.activeStaffProfile = result.profile;
@@ -352,8 +427,8 @@ document.getElementById('reset-confirm-yes').addEventListener('click', async eve
   const button = event.currentTarget;
   const buttonLabel = button.textContent;
   button.disabled = true;
-  button.textContent = 'Please wait...';
-  resetMessage.textContent = 'Please wait while we send the verification code...';
+  button.textContent = 'Sending...';
+  resetMessage.textContent = 'Sending the verification code...';
   resetMessage.textContent = 'Sending the code…';
   try {
     const response = await fetch(window.passwordResetRequestUrl, {
@@ -382,8 +457,8 @@ document.getElementById('reset-code-form').addEventListener('submit', async even
   const button = form.querySelector('[type="submit"]');
   const buttonLabel = button.textContent;
   button.disabled = true;
-  button.textContent = 'Please wait...';
-  resetMessage.textContent = 'Please wait while we check your code...';
+  button.textContent = 'Checking...';
+  resetMessage.textContent = 'Checking your code...';
   resetMessage.textContent = 'Checking your code…';
   try {
     const response = await fetch(window.passwordResetVerifyUrl, {
@@ -419,8 +494,8 @@ document.getElementById('reset-password-form').addEventListener('submit', async 
   const button = form.querySelector('[type="submit"]');
   const buttonLabel = button.textContent;
   button.disabled = true;
-  button.textContent = 'Please wait...';
-  resetMessage.textContent = 'Please wait while we update your password...';
+  button.textContent = 'Updating...';
+  resetMessage.textContent = 'Updating your password...';
   resetMessage.textContent = 'Updating your password…';
   try {
     const response = await fetch(window.passwordResetCompleteUrl, {
@@ -501,7 +576,7 @@ document.addEventListener('submit', event => {
   }
   const submitLabel = submit.textContent;
   submit.disabled = true;
-  submit.textContent = 'Please wait...';
+  submit.textContent = 'Submitting...';
   message.textContent = 'Saving your request…';
   fetch(window.salaryAdvanceUrl, {
     method: 'POST',
@@ -545,7 +620,7 @@ async function submitSalaryClaim(button) {
   const message = document.getElementById('salary-claim-message');
   const buttonLabel = button.textContent;
   button.disabled = true;
-  button.textContent = 'Please wait...';
+  button.textContent = 'Saving...';
   message.textContent = 'Sending your request…';
   try {
     const response = await fetch(window.salaryClaimUrl, {
@@ -602,7 +677,7 @@ document.getElementById('confirm-password-setup').addEventListener('click', asyn
   const message = document.getElementById('password-setup-message');
   const buttonLabel = button.textContent;
   button.disabled = true;
-  button.textContent = 'Please wait...';
+  button.textContent = 'Saving...';
   try {
     const response = await fetch(window.passwordSetupUrl, {
       method: 'POST',
@@ -634,6 +709,16 @@ document.getElementById('confirm-password-setup').addEventListener('click', asyn
 const birthdayInput = document.getElementById('applicant-birthday');
 const ageInput = document.getElementById('applicant-age');
 const applicationForm = document.getElementById('job-application-form');
+document.addEventListener('click', event => {
+  const policyLink = event.target.closest('[data-open-application-legal]');
+  if (!policyLink) return;
+  event.preventDefault();
+  const policy = document.getElementById(policyLink.dataset.openApplicationLegal);
+  if (!policy) return;
+  policy.open = true;
+  policy.scrollIntoView({ behavior: 'smooth', block: 'center' });
+});
+
 if (birthdayInput && ageInput && applicationForm) {
   const today = new Date();
   birthdayInput.max = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
@@ -665,7 +750,7 @@ if (birthdayInput && ageInput && applicationForm) {
     const message = document.getElementById('application-message');
     const submitLabel = submitButton.textContent;
     submitButton.disabled = true;
-    submitButton.textContent = 'Please wait...';
+    submitButton.textContent = 'Submitting...';
     message.textContent = 'Submitting your application...';
     try {
       const response = await fetch(window.applicantsUrl, {
@@ -688,6 +773,27 @@ if (birthdayInput && ageInput && applicationForm) {
   });
 }
 
+function initializeTeamReveal() {
+  const cards = [...document.querySelectorAll('[data-team-reveal]')];
+  if (cards.length === 0) return;
+
+  if (!('IntersectionObserver' in window) || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    cards.forEach(card => card.classList.add('is-visible'));
+    return;
+  }
+
+  document.documentElement.classList.add('team-reveal-ready');
+  const observer = new IntersectionObserver(entries => {
+    entries.forEach(entry => {
+      if (!entry.isIntersecting) return;
+      entry.target.classList.add('is-visible');
+      observer.unobserve(entry.target);
+    });
+  }, { threshold: 0.14, rootMargin: '0px 0px -36px 0px' });
+  cards.forEach(card => observer.observe(card));
+}
+
+initializeTeamReveal();
 window.addEventListener('popstate', restoreViewFromLocation);
 window.addEventListener('hashchange', restoreViewFromLocation);
 restoreViewFromLocation();

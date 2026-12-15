@@ -1,14 +1,41 @@
 <!doctype html>
 <html lang="en">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Password reset code</title></head>
-<body style="margin:0;background:#f3f7f4;font-family:Arial,sans-serif;color:#17372b">
-  <main style="max-width:520px;margin:32px auto;padding:28px;background:#fff;border:1px solid #dce8df;border-radius:12px">
-    <p style="margin:0 0 8px;color:#087348;font-weight:700">Jun &amp; Bebot's Rice Retailer</p>
-    <h1 style="margin:0 0 16px;font-size:24px">Reset your password</h1>
-    <p>Hello <?= esc($name) ?>,</p>
-    <p>Use this one-time code to reset your account password:</p>
-    <p style="margin:24px 0;padding:16px;text-align:center;background:#eef7f1;border-radius:8px;font-size:30px;letter-spacing:8px;font-weight:700;color:#087348"><?= esc($code) ?></p>
-    <p>This code expires in 10 minutes. If you did not request a password reset, you can ignore this email.</p>
-  </main>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Password reset code</title>
+</head>
+<body style="margin:0;padding:28px 14px;background:#f3f8f1;font-family:Arial,Helvetica,sans-serif;color:#18372c">
+  <div style="display:none;max-height:0;overflow:hidden;opacity:0">Your Jun &amp; Bebot's Rice Retailer password reset code.</div>
+  <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="max-width:620px;margin:0 auto;background:#fff;border:1px solid #dce9dc;border-radius:14px;overflow:hidden">
+    <tr>
+      <td style="padding:23px 30px;background:#168452;color:#fff">
+        <div style="font-size:18px;font-weight:700">Jun &amp; Bebot's Rice Retailer</div>
+        <div style="margin-top:5px;color:#e8f5e8;font-size:13px">Account security</div>
+      </td>
+    </tr>
+    <tr>
+      <td style="padding:32px 30px">
+        <p style="margin:0 0 8px;color:#237942;font-size:11px;font-weight:700;letter-spacing:1.2px;text-transform:uppercase">Password reset</p>
+        <h1 style="margin:0 0 14px;color:#183d2a;font-size:25px;line-height:1.25">Hello, <?= esc($name) ?>!</h1>
+        <p style="margin:0;color:#53665b;font-size:15px;line-height:1.7">Use the one-time verification code below to reset your account password.</p>
+
+        <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="margin:24px 0;background:#eff7ed;border:1px solid #dcebdd;border-radius:10px">
+          <tr><td style="padding:20px;text-align:center">
+            <div style="margin-bottom:9px;color:#53665b;font-size:11px;font-weight:700;letter-spacing:1px;text-transform:uppercase">Your verification code</div>
+            <div style="color:#087348;font-size:34px;font-weight:700;letter-spacing:9px;line-height:1.3"><?= esc($code) ?></div>
+          </td></tr>
+        </table>
+
+        <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="margin:0 0 18px;background:#fff8e8;border:1px solid #f1e1b7;border-radius:8px">
+          <tr><td style="padding:12px 15px;color:#715b2b;font-size:13px;line-height:1.6"><strong>This code expires in 10 minutes.</strong> For your security, do not share it with anyone.</td></tr>
+        </table>
+        <p style="margin:0;color:#66766b;font-size:13px;line-height:1.65">If you did not request a password reset, you can ignore this email. Your current password will remain unchanged.</p>
+      </td>
+    </tr>
+    <tr>
+      <td style="padding:16px 30px;background:#f7faf5;border-top:1px solid #e5eee4;color:#738178;font-size:12px;line-height:1.6">This automated message was sent by Jun &amp; Bebot's Rice Retailer. Please do not reply to this email.</td>
+    </tr>
+  </table>
 </body>
 </html>

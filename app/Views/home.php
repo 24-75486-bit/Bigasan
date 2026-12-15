@@ -14,14 +14,21 @@
   <link
     href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Playfair+Display:wght@600;700&display=swap"
     rel="stylesheet">
-  <link rel="stylesheet" href="<?= base_url('css/styles.css?v=welcome-2') ?>">
+  <link rel="stylesheet" href="<?= base_url('css/styles.css?v=applicant-table-tight-actions-1') ?>">
 </head>
 
 <body class="home-view">
   <div class="route-loading" id="route-loading" role="status" aria-live="polite">
     <span class="route-loading-spinner" aria-hidden="true"></span>
     <strong>Restoring your page</strong>
-    <span>Please wait while your section loads.</span>
+    <span>Loading your section...</span>
+  </div>
+  <div class="request-loading" id="request-loading" role="status" aria-live="polite" aria-hidden="true">
+    <div class="request-loading-card">
+      <span class="route-loading-spinner" aria-hidden="true"></span>
+      <strong>Loading</strong>
+      <span id="request-loading-message">Processing your request…</span>
+    </div>
   </div>
 
   <svg class="icon-library" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
@@ -97,25 +104,54 @@
       <section class="hero">
         <div class="hero-copy">
           <span class="eyebrow">Good food starts with good rice</span>
-          <h1>Jun &amp; Bebot’s<br><em>Bigasan</em></h1>
+          <h1>Jun &amp; Bebot's<br><em>Rice Retailer</em></h1>
           <p>Quality rice. Affordable prices.<br>For every Filipino family.</p>
           <a class="button button-light" href="#products" data-page="products">Explore our rice <span>&#8594;</span></a>
         </div>
         <div class="hero-image" role="img" aria-label="Rice sacks and golden rice fields"></div>
-        <div class="hero-stamp">Galing<br><b>Pilipinas</b> <span>🌾</span></div>
       </section>
       <section class="benefits" aria-label="Why shop with us">
-        <article class="benefit"><span class="benefit-icon">&#10047;</span>
+        <article class="benefit">
           <h3>Quality products</h3>
           <p>Fresh, carefully selected rice varieties.</p>
         </article>
-        <article class="benefit"><span class="benefit-icon">&#10022;</span>
+        <article class="benefit">
           <h3>Affordable prices</h3>
           <p>Best value for your family budget.</p>
         </article>
-        <article class="benefit"><span class="benefit-icon">&#9829;</span>
+        <article class="benefit">
           <h3>Trusted community</h3>
           <p>Serving our neighbors with care.</p>
+        </article>
+      </section>
+      <section class="store-story" data-team-reveal aria-labelledby="store-story-heading">
+        <div class="store-story-copy">
+          <span class="eyebrow">A neighborhood rice retailer</span>
+          <h2 id="store-story-heading">Your Neighborhood Rice Store</h2>
+          <p>Serving the Lian community with carefully selected rice varieties for everyday meals. Visit us at Kapitan Isko St, Lian, Batangas 4216, Philippines.<br></p>
+        </div>
+        <div class="store-story-map-wrap">
+          <iframe
+            class="store-story-map"
+            src="https://www.google.com/maps?q=14.0387222%2C120.6505000&amp;z=17&amp;output=embed"
+            title="Map pinned at Jun and Bebot's Rice Retailer coordinates"
+            loading="lazy"
+            referrerpolicy="no-referrer-when-downgrade"
+            allowfullscreen></iframe>
+        </div>
+      </section>
+      <section class="home-stats" id="home-stats" aria-label="Jun and Bebot's Rice Retailer facts">
+        <article class="home-stat-card" data-home-stat-reveal>
+          <strong class="home-stat-number">2026</strong>
+          <span class="home-stat-label">Year established</span>
+        </article>
+        <article class="home-stat-card" data-home-stat-reveal>
+          <strong class="home-stat-number" data-home-stat="activeStaffCount" data-home-stat-value="<?= (int) ($homeStats['activeStaffCount'] ?? 0) ?>"><?= number_format((int) ($homeStats['activeStaffCount'] ?? 0)) ?></strong>
+          <span class="home-stat-label">Active staff</span>
+        </article>
+        <article class="home-stat-card" data-home-stat-reveal>
+          <strong class="home-stat-number" data-home-stat="riceProductCount" data-home-stat-value="<?= (int) ($homeStats['riceProductCount'] ?? 0) ?>"><?= number_format((int) ($homeStats['riceProductCount'] ?? 0)) ?></strong>
+          <span class="home-stat-label">Rice products</span>
         </article>
       </section>
       <section class="section-head" id="products">
@@ -170,10 +206,27 @@
               <img id="applicant-photo-preview" class="applicant-photo-preview" alt="Applicant photo preview" hidden>
             </label>
           </div>
+          <div class="application-legal-notices">
+            <div class="application-legal-notice-group">
+              <details id="application-privacy-policy">
+                <summary>Privacy Policy — Jun &amp; Bebot's Rice Retailer</summary>
+                <p>Jun &amp; Bebot's Rice Retailer collects the name, birthday and age, email address, contact number, address, position, and photo you provide. We use these details to review your application and contact you about interviews or hiring. Authorized administrators can review the application. If you are hired, relevant application details and your photo are used for your staff profile. Application records remain in the recruitment system until an administrator archives or permanently deletes them.</p>
+                <label class="application-consent"><input name="privacyPolicyConsent" type="checkbox" value="accepted" required><span>I have read and agree to the Privacy Policy of Jun &amp; Bebot's Rice Retailer.</span></label>
+              </details>
+            </div>
+            <div class="application-legal-notice-group">
+              <details id="application-terms-conditions">
+                <summary>Terms and Conditions — Jun &amp; Bebot's Rice Retailer</summary>
+                <p>By applying, you confirm that the information and photo you submit are accurate and that you are permitted to provide them. Jun &amp; Bebot's Rice Retailer may use the contact details you provide to follow up about your application, interview, or hiring decision. Submitting an application does not guarantee an interview or employment. If hired, your application information may be used to create your staff account and profile.</p>
+                <label class="application-consent"><input name="termsConsent" type="checkbox" value="accepted" required><span>I have read and agree to the Terms and Conditions of Jun &amp; Bebot's Rice Retailer.</span></label>
+              </details>
+            </div>
+          </div>
           <button class="button application-submit" type="submit">Submit application <span>&#8594;</span></button>
           <p class="application-message" id="application-message" role="status" aria-live="polite"></p>
         </form>
       </section>
+      <?= view('partials/team', ['teamMembers' => $teamMembers ?? []]) ?>
     </section>
 
     <section class="page" id="login-page" data-view="login">
@@ -222,6 +275,7 @@
           <button id="reset-request-new-code" class="forgot-password-link" type="button">Request a new code</button>
         </div>
         <div id="reset-step-password" hidden>
+          <div class="reset-password-step-heading"><span class="eyebrow">Account security</span><h3>Create a new password</h3><p>Choose a private password with at least 10 characters for your staff account.</p></div>
           <form id="reset-password-form" class="password-setup-form">
             <label for="reset-new-password">New password<span class="staff-password-field"><input id="reset-new-password" type="password" minlength="10" autocomplete="new-password" required><button class="password-visibility-toggle" type="button" data-target="reset-new-password" aria-label="Show new password" aria-pressed="false" title="Show password"><svg class="icon-eye" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg><svg class="icon-eye-off" viewBox="0 0 24 24" aria-hidden="true"><path d="m3 3 18 18M10.6 10.6a2 2 0 0 0 2.8 2.8M9.9 5.2A10.8 10.8 0 0 1 12 5c6.4 0 10 7 10 7a15.7 15.7 0 0 1-3 3.7M6.2 6.2C3.5 8.1 2 12 2 12s3.6 7 10 7c1.2 0 2.3-.2 3.3-.6"/></svg></button></span></label>
             <label for="reset-confirm-password">Confirm new password<span class="staff-password-field"><input id="reset-confirm-password" type="password" minlength="10" autocomplete="new-password" required><button class="password-visibility-toggle" type="button" data-target="reset-confirm-password" aria-label="Show confirmation password" aria-pressed="false" title="Show password"><svg class="icon-eye" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg><svg class="icon-eye-off" viewBox="0 0 24 24" aria-hidden="true"><path d="m3 3 18 18M10.6 10.6a2 2 0 0 0 2.8 2.8M9.9 5.2A10.8 10.8 0 0 1 12 5c6.4 0 10 7 10 7a15.7 15.7 0 0 1-3 3.7M6.2 6.2C3.5 8.1 2 12 2 12s3.6 7 10 7c1.2 0 2.3-.2 3.3-.6"/></svg></button></span></label>
@@ -324,7 +378,6 @@
     <dialog class="welcome-dialog" id="welcome-dialog" aria-labelledby="welcome-title">
       <div class="welcome-card">
         <button class="welcome-close" type="button" data-close-welcome aria-label="Close welcome message">&times;</button>
-        <span class="welcome-mark" aria-hidden="true">&#10022;</span>
         <p class="welcome-eyebrow" id="welcome-role">PORTAL</p>
         <h2 id="welcome-title">Welcome!</h2>
         <p class="welcome-name" id="welcome-name"></p>
@@ -416,6 +469,7 @@
   </dialog>
   <script src="<?= base_url('js/userErrors.js') ?>" defer></script>
   <script src="<?= base_url('js/products.js?v=auto-refresh-1') ?>" defer></script>
+  <script src="<?= base_url('js/homeStats.js?v=home-stats-live-2') ?>" defer></script>
   <script src="<?= base_url('js/chatController.js') ?>" defer></script>
   <script>window.adminViewsUrl = <?= json_encode(site_url('admin/views')) ?>;</script>
   <script>window.authLoginUrl = <?= json_encode(site_url('api/auth/login')) ?>;</script>
@@ -432,21 +486,23 @@
   <script>window.adminSalaryRequestsUrl = <?= json_encode(site_url('api/admin/salary-requests')) ?>;</script>
   <script>window.adminSalaryRepaymentsUrl = <?= json_encode(site_url('api/admin/salary-repayments')) ?>;</script>
   <script>window.productsUrl = <?= json_encode(site_url('api/products')) ?>;</script>
+  <script>window.homeStatsUrl = <?= json_encode(site_url('api/public/home-stats')) ?>;</script>
   <script>window.productArchiveUrl = <?= json_encode(site_url('api/admin/products')) ?>;</script>
   <script>window.employeeArchiveUrl = <?= json_encode(site_url('api/admin/employees')) ?>;</script>
+  <script>window.applicantArchiveUrl = <?= json_encode(site_url('api/admin/applicants')) ?>;</script>
   <script>window.productsAssetBase = <?= json_encode(base_url()) ?>;</script>
   <script>window.applicantsUrl = <?= json_encode(site_url('api/applicants')) ?>;</script>
   <script>window.applicantAdminUrl = <?= json_encode(site_url('api/admin/applicants')) ?>;</script>
-  <script src="<?= base_url('js/adminController.js?v=auto-refresh-1') ?>" defer></script>
-  <script src="<?= base_url('js/adminDashboard.js') ?>" defer></script>
+  <script src="<?= base_url('js/adminController.js?v=admin-reports-live-2') ?>" defer></script>
+  <script src="<?= base_url('js/adminDashboard.js?v=staff-pay-charts-2') ?>" defer></script>
   <script src="<?= base_url('js/adminTableSearch.js') ?>" defer></script>
-  <script src="<?= base_url('js/adminProducts.js') ?>" defer></script>
-  <script src="<?= base_url('js/adminApplicants.js') ?>" defer></script>
-  <script src="<?= base_url('js/adminAttendance.js') ?>" defer></script>
-  <script src="<?= base_url('js/adminArchives.js') ?>" defer></script>
+  <script src="<?= base_url('js/adminProducts.js?v=loading-popup-1') ?>" defer></script>
+  <script src="<?= base_url('js/adminApplicants.js?v=applicant-custom-confirm-1') ?>" defer></script>
+  <script src="<?= base_url('js/adminAttendance.js?v=loading-popup-1') ?>" defer></script>
+  <script src="<?= base_url('js/adminArchives.js?v=archive-permanent-delete-4') ?>" defer></script>
   <script src="<?= base_url('js/adminAttendanceCalendar.js') ?>" defer></script>
-  <script src="<?= base_url('js/adminSalary.js') ?>" defer></script>
-  <script src="<?= base_url('js/appController.js?v=auto-refresh-1') ?>" defer></script>
+  <script src="<?= base_url('js/adminSalary.js?v=loading-popup-1') ?>" defer></script>
+  <script src="<?= base_url('js/appController.js?v=logout-loading-1') ?>" defer></script>
 </body>
 
 </html>

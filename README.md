@@ -31,6 +31,8 @@ Integrain is a rice retailer management system for Jun & Bebot's Rice Retailer. 
 5. Run `php spark db:seed IntegrainDemoSeeder` to add sample records.
 6. Run `php spark db:seed AdminAccountSeeder` to create/reset the requested administrator account. Its password is stored as a hash.
 
+`app/Database/schema.sql` is a structure-only snapshot of the configured XAMPP database (`integrain`), including tables, indexes, foreign keys, and attendance triggers. It contains no application records or credentials. Import it only into a new/empty database; it is a reference snapshot, while the versioned migrations above remain the recommended way to create or update a working database. Do not import it over a database with records because the dump contains table-drop statements.
+
 After setup, the admin Products page saves edits to MySQL. Product pictures can be JPG, PNG, or WEBP files up to 2 MB and are stored in `public/uploads/products/`. Product descriptions are required and limited to 1,000 characters. The homepage reloads the name, description, picture, category, and price from the same `products` table; the 25 kg sack price is calculated as per-kilo price multiplied by 25.
 
 The database structure also includes:
@@ -44,31 +46,33 @@ The database structure also includes:
 - `attendance_records`, `payroll_records`, `employee_transactions`, and `salary_advance_requests` for the staff and admin screens.
 - Reports can be calculated from attendance, payroll, and applicant records; they do not need a duplicate report table.
 
-Homepage applications are saved in `job_applicants` with their birthday and `photo_path`. Age is calculated from the birthday and is not duplicated in the database. New applications start with `for_review`. Admin must set an interview date first; the date is saved in `job_applicants.interview_date` and an interview invitation is emailed to the applicant. The invitation includes the store name, `Jun's Bebot Bigasan around Plaza`, and address, `Jun Ignacio, Brgy 2, Lian, Batangas`. The application then has `interview_scheduled` status, with rescheduling available. Only after the interview can Admin accept or reject. Acceptance creates a linked `users` login in `must_change_password` state and a new `employees` record. The applicant's photo is copied by reference to the employee profile. A secure random 16-character temporary password is emailed; it is stored in the database only as a password hash. First login requires the employee to confirm their profile details and set a new password of at least 10 characters before staff pages are available. Application photos must be JPG, PNG, or WEBP and no larger than 2 MB. They are stored in `public/uploads/applicants/`.
+Homepage applications are saved in `job_applicants` with their birthday and `photo_path`. Age is calculated from the birthday and is not duplicated in the database. New applications start with `for_review`. Admin sets the interview date and time; both are saved in `job_applicants.interview_date` and `job_applicants.interview_time` before the invitation email is sent. The email includes the date, time, store name, `Jun's Bebot Bigasan around Plaza`, and address, `Jun Ignacio, Brgy 2, Lian, Batangas`. The application then has `interview_scheduled` status, and Admin can use **Edit / resend invite** to resend the invitation or update its schedule. `interview_email_status` and `interview_email_sent_at` track delivery. Accept and Reject actions appear after scheduling even if email delivery fails; the backend blocks account creation until the invitation has successfully sent. Admin can archive an applicant from the Applicants page; the complete application and review history are preserved in Settings > Archive and can be restored. The decision can be made after the scheduled interview time. Acceptance creates a linked `users` login in `must_change_password` state and a new `employees` record, then emails the temporary login credentials; if that email fails, the database transaction is rolled back and the account is not created. The applicant's photo is copied by reference to the employee profile. A secure random 16-character temporary password is emailed; it is stored in the database only as a password hash. First login requires the employee to confirm their profile details and set a new password of at least 10 characters before staff pages are available. Application photos must be JPG, PNG, or WEBP and no larger than 2 MB. They are stored in `public/uploads/applicants/`.
 
 Applications cannot reuse a name already present in the applicant or employee records. Names are compared case-insensitively with repeated spaces normalized; a duplicate is rejected with `This name already exists.` The `full_name_key` unique index also blocks simultaneous duplicate submissions at the database level.
 
 To enable applicant email, copy the SMTP settings listed in `env` into `.env` and configure `email.fromEmail`, `email.SMTPHost`, `email.SMTPUser`, `email.SMTPPass`, `email.SMTPPort` (normally 587), and `email.SMTPCrypto` (normally `tls`). The interview date is not saved unless the invitation email sends successfully. Rejection and hiring notifications also require email delivery before the final decision is saved. Never commit `.env` or share the SMTP app password.
 
-Schema changes are added as new migration files under `app/Database/Migrations/`. Migration `2026-12-04-000015_AddProductDescriptions.php` adds `products.description` and fills existing product rows with variety-based descriptions. Run `php spark migrate` after pulling this update. Update the versioned migration and matching model when the system's fields change; this keeps future database updates repeatable.
+Schema changes are added as new migration files under `app/Database/Migrations/`. Migration `2026-12-04-000015_AddProductDescriptions.php` adds `products.description` and fills existing product rows with variety-based descriptions. Migration `2026-12-07-000019_AddInterviewEmailStatus.php` adds interview invitation delivery tracking. Migration `2026-12-08-000020_AddApplicantInterviewTime.php` adds `job_applicants.interview_time`. Migration `2026-12-11-000021_AddApplicantArchive.php` adds `job_applicants.archived_at`; employee, product, and applicant archives are managed from Admin Settings and restored without changing their saved record data. Run `php spark migrate` after pulling this update. Update the versioned migration and matching model when the system's fields change; this keeps future database updates repeatable.
 
-Admin can archive employees and products instead of permanently deleting them. Archiving an employee keeps the same employee ID, profile, photo, linked login, attendance, payroll, advance, and repayment records; the account is disabled while archived. Restoring brings back the employee's saved status and login status. Product archives keep the full product record, image, description, and prices, and archived products are omitted from the public homepage API until restored. Both archive lists are available at the bottom of their Admin pages. Delete opens a Yes/No confirmation before archiving. Migration `2026-12-06-000018_AddEmployeeAndProductArchives.php` adds the archive fields; run `php spark migrate` to apply it.
+Employee, product, and applicant archives are managed in Admin Settings > Archive. Restore returns the original saved record; employee attendance, payroll, advances, and linked login remain intact while archived. Each archive row also has **Delete permanently**, which requires a Yes/No confirmation. Permanent deletion cannot be undone: deleting an employee also removes their linked login and cascades through attendance, payroll, advance, and repayment history; deleting a product removes its archived database row and uploaded image; deleting an applicant removes its application and its photo unless that photo is still used by the linked employee profile. Applicants first move to the archive from the Applicants page. Migration `2026-12-06-000018_AddEmployeeAndProductArchives.php` adds employee and product archive fields, while `2026-12-11-000021_AddApplicantArchive.php` adds applicant archive support. Run `php spark migrate` to apply outstanding migrations.
 
 Product changes, applications, login, hiring, employee attendance, staff attendance/pay summaries, password resets, and salary requests are connected to MySQL. Payroll reports and some other admin/staff sections still contain sample UI data.
 
-## Project locations
+## Code structure (MVC)
 
-- `app/Views/home.php` – Homepage and portal shell
-- `app/Views/admin/` – Admin section templates
-- `app/Controllers/Applicants.php` and `app/Models/ApplicantModel.php` – Application submission, review status, and applicant records
-- `app/Database/Migrations/` – Versioned database schema updates, including the applicant photo field
-- `public/js/adminApplicants.js` – Applicant details and Accept/Reject actions
-- `app/Controllers/Applicants.php` and `app/Models/ApplicantModel.php` – Application submission, review status, and applicant records
-- `app/Database/Migrations/` – Versioned database schema updates, including the applicant photo field
-- `public/js/adminApplicants.js` – Applicant details and Accept/Reject actions
-- `app/Controllers/Home.php` and `app/Config/Routes.php` – Homepage and admin-view routes
-- `public/css/styles.css` – Page styles
-- `public/js/` – Browser interactions and admin section loading
+Keep each kind of code in its matching layer so features are easy to find:
+
+- `app/Config/Routes.php` – URL-to-controller mappings. Admin and staff sections are loaded through the `admin/views/{section}` and `staff/views/{section}` routes.
+- `app/Controllers/` – Request handling, authorization, validation, and coordination between models, services, and views. `Home` assembles portal sections; `Applicants`, `Products`, `Attendance`, `SalaryAdvances`, and `EmployeeArchives` handle their related actions.
+- `app/Models/` – Database table definitions and record access for applicants, employees, users, products, attendance, payroll, and transactions.
+- `app/Libraries/AttendanceService.php` – Shared attendance and work-hour calculations used by the portal.
+- `app/Views/home.php` – Homepage and portal shell; `app/Views/partials/` – reusable page fragments such as the team cards.
+- `app/Views/admin/`, `app/Views/staff/`, and `app/Views/emails/` – Admin pages, staff pages, and email templates, respectively.
+- `app/Database/Migrations/` and `app/Database/Seeds/` – Versioned schema changes and optional starting/demo records.
+- `public/css/` and `public/js/` – Browser styles and interactions. Keep database writes and business rules in the backend, not in these files.
+- `public/images/` and `public/uploads/` – Public images and user-uploaded files.
+
+For a new feature, add or update its route, controller action, model/service logic, view, and browser script only as needed. Keep database schema changes in a new migration instead of editing an already-applied migration. The `app/index.html` file is CodeIgniter's directory-access placeholder; the actual web entry point is `public/index.php`.
 
 The templates use clear page landmarks (`main`, `section`, `nav`) and tables with `thead` and `tbody` so the page structure and labels are easy to follow.
 
@@ -103,4 +107,16 @@ The Applicants sidebar badge and dashboard's Pending applicants card show the li
 - Migration `2026-12-04-000014_CreateSalaryAdvanceRepayments.php` creates `salary_advance_repayments`. Each saved deduction updates `salary_advance_requests.repaid_amount` and stores the employee, salary period, amount, before/after balance, admin, receipt-email timestamp, and creation time.
 - After saving a deduction, Admin can choose Yes or No to email the generated receipt to the employee. Sending uses the SMTP configuration in `.env`. The staff member can view the same receipt in Staff > Transactions even when the email is skipped. The receipt contains a unique reference, deduction, salary period, date, and advance balances before and after payment.
 - Staff salary and dashboard views show monthly gross computed pay, advance repayments deducted, and net pay. Admin > Employees shows today's and monthly hours/pay plus the approved advance balance. Net computed pay is gross attendance pay less repayment installments.
+- Staff > Dashboard places the employee's attendance chart beside one salary chart with Daily and Monthly ranges. Interpretations use that employee's attendance, hourly rate, and recorded advance repayments; no other employee's payroll or attendance is included.
 - Apply the new schema change with `php spark migrate` before recording repayments. It creates the repayment and receipt history table; existing advance balances remain in `salary_advance_requests`.
+
+## Homepage team profiles
+
+- `app/Config/Team.php` contains the team member names, roles, email addresses, Information Technology major, university, hometown, and short bios.
+- `app/Controllers/Home.php` passes that data to the homepage. `app/Views/partials/team.php` renders the team cards at the bottom of the homepage, and `public/css/styles.css` plus `public/js/appController.js` style and reveal them as the visitor scrolls down.
+- Put the three supplied profile photos in `public/images/team/` using the filenames listed in `public/images/team/README.md`. Until those files are added, the cards show each member's initials.
+
+## Homepage live store facts
+
+- The homepage shows the establishment year (2026), count of active non-archived staff, and count of non-archived rice products above Our Products.
+- Staff and product counts come from the database through `GET /api/public/home-stats` and update automatically every 10 seconds while the homepage is open. The stat cards reveal and count up when scrolled into view.

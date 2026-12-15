@@ -7,7 +7,7 @@
   const row = button.closest('[data-employee-row]');
   const buttonLabel = button.textContent;
   button.disabled = true;
-  button.textContent = 'Please wait...';
+  button.textContent = 'Saving...';
   button.dataset.saving = 'true';
   if (message) message.textContent = 'Saving attendance record…';
   try {
